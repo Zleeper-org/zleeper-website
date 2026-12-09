@@ -51,7 +51,7 @@ Deploy it the same way as the CRS: one container on the CRS host, reverse-proxie
 - Host port **4014** free (`ss -ltnp | grep 4014` shows nothing). If it's taken, pick another and change it in `docker-compose.yaml` and the proxy config.
 - Access to the Cloudflare zone `zleeperglobal.com`.
 - The secret values in section 4, copied from the current Cloud Run service (GCP console → Cloud Run → service → *Edit & deploy new revision* → *Variables & secrets*), or from wherever the team keeps them.
-- The source code. This repo has no git remote yet: get it from Yacob (push to the team's Git host, or a zip/rsync of `~/zleeper-website`).
+- The source code: https://github.com/Zleeper-org/zleeper-website (private, branch `main`).
 
 ---
 
@@ -89,11 +89,8 @@ The repo includes `Dockerfile`, `.dockerignore` and `docker-compose.yaml`. Use e
 ### Option A: build on the server (simplest)
 
 ```bash
-# from a machine with the code
-rsync -av --exclude node_modules --exclude dist --exclude dist-server --exclude .git \
-  ./ root@<HOST>:/opt/zleeper-website/
-
 # on the server
+git clone https://github.com/Zleeper-org/zleeper-website.git /opt/zleeper-website
 cd /opt/zleeper-website
 cp .env.example .env && nano .env      # fill in section 4
 docker compose up -d --build
@@ -196,7 +193,7 @@ Keep MX / TXT (email, SPF, DKIM) records **unchanged**: sales@zleeperglobal.com 
 ## 10. Updates and rollback
 
 **Release a new version**
-- Option A: re-sync the code, then `docker compose up -d --build`.
+- Option A: `git pull`, then `docker compose up -d --build`.
 - Option B: build and push a new tag (`:2`, `:3`…), update `image:` in `docker-compose.yaml`, then `docker compose pull && docker compose up -d`.
 
 **Roll back**
