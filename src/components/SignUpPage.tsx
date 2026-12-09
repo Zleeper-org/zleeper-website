@@ -359,15 +359,15 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel, 
         isDemo: Boolean(stripeData.demoMode),
       });
 
-      if (stripeData.url) {
-        setStripeCheckoutUrl(stripeData.url);
-      } else if (stripeData.simulationUrl) {
-        setStripeCheckoutUrl(stripeData.simulationUrl);
-      } else {
-        setStripeCheckoutUrl(`/payment-success?property=${encodeURIComponent(propertyName.trim())}&property_type=${propertyType}&rooms=${roomCount}&monthly_total=${monthlyTotal}`);
-      }
-
-      setIsSuccess(true);
+      // Go straight to payment: Stripe Checkout, or the success page when Stripe isn't set up.
+      const nextUrl =
+        stripeData.url ||
+        stripeData.simulationUrl ||
+        `/payment-success?property=${encodeURIComponent(propertyName.trim())}&property_type=${propertyType}&rooms=${roomCount}&monthly_total=${monthlyTotal}`;
+      setStripeCheckoutUrl(nextUrl);
+      setIsRedirectingToStripe(true);
+      window.location.href = nextUrl;
+      return;
     } catch (err: any) {
       console.error('Sign up & Stripe error:', err);
       // Still show success view with fallback
@@ -378,11 +378,10 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel, 
         trialDays: 14,
         isDemo: true,
       });
-      setStripeCheckoutUrl(`/payment-success?property=${encodeURIComponent(propertyName.trim())}&property_type=${propertyType}&rooms=${roomCount}&monthly_total=${monthlyTotal}`);
-      setIsSuccess(true);
-    } finally {
-      setIsSubmitting(false);
+      window.location.href = `/payment-success?property=${encodeURIComponent(propertyName.trim())}&property_type=${propertyType}&rooms=${roomCount}&monthly_total=${monthlyTotal}`;
+      return;
     }
+    // No finally: the page is navigating away, so the button keeps its loading state.
   };
 
   const handleResetAndClose = () => {
