@@ -1,0 +1,6 @@
+{
+  "name": "Zleeper",
+  "description": "All-in-One Channel Manager & Front Office System for hotels, BnBs, and vacation rentals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
