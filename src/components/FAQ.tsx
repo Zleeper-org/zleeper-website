@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useLanguage } from '../context/LanguageContext';
+import { Koala, SectionHead } from '../home/ui';
 
 interface FAQItem {
   question: string;
@@ -41,81 +43,72 @@ const faqs: FAQItem[] = [
 
 export const FAQ: React.FC = () => {
   const { t } = useLanguage();
-  const [openIndices, setOpenIndices] = useState<number[]>([0]);
+  const faqList = t.faq.items || faqs;
+  // Track open items by question, so filtering never opens the wrong answer.
+  const [open, setOpen] = useState<string[]>(() => (faqList[0] ? [faqList[0].question] : []));
   const [searchFilter, setSearchFilter] = useState('');
 
-  const faqList = t.faq.items || faqs;
+  const toggleFAQ = (q: string) => setOpen((prev) => (prev.includes(q) ? prev.filter((x) => x !== q) : [...prev, q]));
 
-  const toggleFAQ = (index: number) => {
-    if (openIndices.includes(index)) {
-      setOpenIndices(openIndices.filter((i) => i !== index));
-    } else {
-      setOpenIndices([...openIndices, index]);
-    }
-  };
-
-  const filteredFaqs = faqList.filter(
-    (f) =>
-      f.question.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      f.answer.toLowerCase().includes(searchFilter.toLowerCase())
-  );
+  const needle = searchFilter.toLowerCase();
+  const filteredFaqs = faqList.filter((f) => f.question.toLowerCase().includes(needle) || f.answer.toLowerCase().includes(needle));
 
   return (
-    <section id="faq" className="py-24 sm:py-32 px-4 sm:px-8">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center mb-12 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0058bc]/10 text-[#0058bc] text-xs font-bold uppercase tracking-wider">
-            {t.faq.badge}
-          </div>
-          <h2 className="font-headline-lg text-[32px] sm:text-[40px] text-[#0f172a]">
-            {t.faq.title}
-          </h2>
-          <p className="text-[#414755] font-body-md">{t.faq.subtitle}</p>
-
-          {/* Quick FAQ Filter */}
-          <div className="pt-2">
+    <section id="faq" className="relative py-16 sm:py-24 bg-white dots-ink border-b-[3px] border-ink scroll-mt-20">
+      <div className="max-w-[1180px] mx-auto px-4 sm:px-8 grid lg:grid-cols-[0.85fr_1.15fr] gap-10 lg:gap-14 items-start">
+        <div className="lg:sticky lg:top-28">
+          <SectionHead badge={t.faq.badge} title={t.faq.title} subtitle={t.faq.subtitle} />
+          <div className="mt-6 flex items-center gap-2 bg-white rounded-xl border-[2.5px] border-ink px-3 py-2.5 focus-within:ring-4 focus-within:ring-zmoon/60">
+            <span className="material-symbols-outlined text-ink/60">search</span>
             <input
               type="text"
               placeholder={t.faq.placeholder}
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="w-full max-w-md px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0058bc]/20 shadow-sm"
+              aria-label={t.faq.placeholder}
+              className="flex-1 bg-transparent outline-none text-[15px] font-semibold text-ink placeholder:text-ink/40"
             />
+          </div>
+          <div className="hidden lg:flex mt-8 items-end gap-3">
+            <Koala mood="happy" className="w-20 h-20 animate-bob" />
+            <span className="relative bg-zmoon stk rounded-2xl px-3 py-2 font-display font-extrabold text-ink text-[15px] mb-10 -rotate-2">
+              sales@zleeperglobal.com
+            </span>
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {filteredFaqs.length > 0 ? (
-            filteredFaqs.map((faq, originalIndex) => {
-              const isOpen = openIndices.includes(originalIndex);
+            filteredFaqs.map((faq) => {
+              const isOpen = open.includes(faq.question);
               return (
-                <div
-                  key={originalIndex}
-                  className="glass rounded-2xl border border-white/60 overflow-hidden shadow-sm transition-all duration-200"
-                >
+                <div key={faq.question} className={`rounded-2xl stk overflow-hidden transition-colors ${isOpen ? 'bg-[#eaf2ff]' : 'bg-white'}`}>
                   <button
-                    onClick={() => toggleFAQ(originalIndex)}
-                    className="w-full p-4 sm:p-6 text-left cursor-pointer flex justify-between items-center font-bold text-[#0f172a] text-base sm:text-lg hover:text-[#0058bc] transition-colors gap-3"
+                    onClick={() => toggleFAQ(faq.question)}
+                    aria-expanded={isOpen}
+                    className="w-full p-4 sm:p-5 text-left flex justify-between items-center gap-3 font-display font-extrabold text-ink text-[17px] sm:text-[19px] leading-snug"
                   >
                     <span>{faq.question}</span>
                     <span
-                      className={`material-symbols-outlined transition-transform duration-300 text-[#0058bc] shrink-0 ${
-                        isOpen ? 'rotate-45' : 'rotate-0'
+                      className={`w-8 h-8 rounded-lg border-2 border-ink flex items-center justify-center shrink-0 transition-all duration-300 ${
+                        isOpen ? 'bg-zmoon rotate-45' : 'bg-white'
                       }`}
                     >
-                      add
+                      <span className="material-symbols-outlined text-[20px]">add</span>
                     </span>
                   </button>
-                  {isOpen && (
-                    <div className="px-6 pb-6 text-[#414755] font-body-md leading-relaxed animate-in fade-in duration-200">
-                      {faq.answer}
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={{ duration: 0.22 }} className="overflow-hidden">
+                        <p className="px-4 sm:px-5 pb-5 text-ink/75 text-[15px] font-medium leading-relaxed">{faq.answer}</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })
           ) : (
-            <p className="text-center text-gray-500 py-8">
+            <p className="bg-white stk rounded-2xl p-6 text-center text-ink/70 font-semibold">
               No matching questions found. Feel free to contact our live support!
             </p>
           )}

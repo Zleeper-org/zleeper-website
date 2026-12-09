@@ -3,10 +3,8 @@ import path from "path";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 import Stripe from "stripe";
-import { GoogleGenAI } from "@google/genai";
 import { createServer as createViteServer } from "vite";
 
-const inquiries: Array<any> = [];
 
 // Lazy Stripe initialization to prevent crash if key is missing
 let stripeClient: Stripe | null = null;
@@ -29,18 +27,9 @@ function hashUserData(data: string | undefined): string | undefined {
   return crypto.createHash("sha256").update(normalized).digest("hex");
 }
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
-
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   // Use raw body for Stripe webhook signature verification at /api/stripe and /api/stripe/webhook
   app.use((req, res, next) => {
@@ -53,55 +42,7 @@ async function startServer() {
 
   // Health check endpoint
   app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", inquiriesCount: inquiries.length });
-  });
-
-  // AI-powered friendly & context-aware localizer endpoint
-  app.post("/api/ai/localize", async (req, res) => {
-    try {
-      const { targetLang, targetCountry, section, dictionary } = req.body;
-
-      if (!targetLang || !dictionary) {
-        res.status(400).json({ error: "targetLang and dictionary are required" });
-        return;
-      }
-
-      const prompt = `You are an expert native localization copywriter specializing in friendly, engaging, fun, yet professional modern SaaS and hotel/hospitality management software.
-
-Convert the following JSON dictionary for section "${section || 'general'}" into target language code "${targetLang}" (Country context: ${targetCountry || 'default'}).
-
-RULES FOR LOCALIZATION & TONE:
-1. Make it sound energetic, friendly, fun, clear, and professional.
-2. Avoid rigid, formal, or literal translations.
-3. Use natural local idioms and modern SaaS copy that builds high trust while remaining casual and fun (e.g. for Indonesian: "Gak perlu pusing overbooking", "Kelola hotel & villa makin santai", "Gas, coba gratis sekarang 🚀").
-4. Keep all brand names ("Zleeper", "Booking.com", "Airbnb", "Expedia", "Agoda", "Capterra", "G2"), numbers, placeholders, and emojis intact.
-5. Return ONLY a JSON object mapping the exact same keys to the localized values. No markdown codeblock wrapper or additional text.
-
-Input JSON:
-${JSON.stringify(dictionary, null, 2)}`;
-
-      const response = await ai.models.generateContent({
-        model: "gemini-3.6-flash",
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-        },
-      });
-
-      const rawText = response.text || "{}";
-      let localized: Record<string, string> = {};
-      try {
-        localized = JSON.parse(rawText);
-      } catch {
-        // Fallback if formatting was slightly off
-        localized = dictionary;
-      }
-
-      res.json({ success: true, targetLang, localized });
-    } catch (err: any) {
-      console.error("AI Localization error:", err);
-      res.status(500).json({ error: err?.message || "Failed to generate AI localization" });
-    }
+    res.json({ status: "ok" });
   });
 
   // Meta Conversions API (CAPI) Endpoint
@@ -114,14 +55,12 @@ ${JSON.stringify(dictionary, null, 2)}`;
         eventSourceUrl,
         userData,
         customData,
-        pixelId: reqPixelId,
-        capiToken: reqCapiToken,
-        testEventCode: reqTestCode,
       } = req.body;
 
-      const pixelId = reqPixelId || process.env.META_PIXEL_ID || "102938475610293";
-      const accessToken = reqCapiToken || process.env.META_CAPI_ACCESS_TOKEN;
-      const testEventCode = reqTestCode || process.env.META_TEST_EVENT_CODE;
+      // Credentials come only from server env, never from the browser.
+      const pixelId = process.env.META_PIXEL_ID || "2044827603064083";
+      const accessToken = process.env.META_CAPI_ACCESS_TOKEN;
+      const testEventCode = process.env.META_TEST_EVENT_CODE;
 
       const rawIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1";
       const clientIp = typeof rawIp === "string" ? rawIp.split(",")[0].trim() : "127.0.0.1";
@@ -261,11 +200,12 @@ ${JSON.stringify(dictionary, null, 2)}`;
       const stripe = getStripe();
 
       // Determine client origin for redirect URLs
+      // APP_URL wins when set, so a request can't send paying guests to another site.
       const origin =
+        process.env.APP_URL ||
         returnUrl ||
         req.headers.origin ||
         req.headers.referer ||
-        process.env.APP_URL ||
         "http://localhost:3000";
 
       const cleanOrigin = origin.replace(/\/$/, "");
@@ -473,7 +413,6 @@ ${JSON.stringify(dictionary, null, 2)}`;
         destination: 'sales@zleeperglobal.com'
       };
 
-      inquiries.push(inquiryRecord);
       console.log('----------------------------------------------------');
       console.log('NEW INQUIRY RECEIVED FOR sales@zleeperglobal.com:');
       console.log(JSON.stringify(inquiryRecord, null, 2));
@@ -552,11 +491,6 @@ ${inquiryRecord.message}
       console.error('Error processing inquiry:', err);
       res.status(500).json({ error: 'Failed to process inquiry' });
     }
-  });
-
-  // Get list of recent inquiries (for sales debug / management)
-  app.get("/api/inquiries", (_req, res) => {
-    res.json({ success: true, count: inquiries.length, inquiries });
   });
 
   // Vite middleware for dev or static serving for prod

@@ -1,0 +1,22 @@
+services:
+  zleeper-website:
+    image: yacobnainggolan/zleeper-website:1
+    build:
+      dockerfile: Dockerfile
+      context: .
+    platform: linux/amd64
+    container_name: zleeper-website
+    restart: always
+    # Secrets (Stripe, SMTP, Meta) live in .env next to this file on the server.
+    env_file: .env
+    environment:
+      APP_URL: https://zleeperglobal.com
+    ports:
+      # expose 4014 listen 3000 (the CRS uses 4013)
+      - "4014:3000"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"
+        tag: "{{.Name}}"

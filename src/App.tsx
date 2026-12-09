@@ -1,14 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { LanguageProvider } from './context/LanguageContext';
 import { Header } from './components/Header';
-import { Hero } from './components/Hero';
-import { MigrationBanner } from './components/MigrationBanner';
-import { SocialProof } from './components/SocialProof';
-import { WholesalerSection } from './components/WholesalerSection';
-import { BookingEngineSection } from './components/BookingEngineSection';
-import { MetaChannelsSection } from './components/MetaChannelsSection';
-import { GDSSection } from './components/GDSSection';
-import { FeaturesBento } from './components/FeaturesBento';
+import { HeroSync } from './home/HeroSync';
+import { ChannelTicker, FeatureBento } from './home/FeatureBento';
+import { ChannelMetro } from './home/ChannelMetro';
+import { NightShift } from './home/NightShift';
+import { Audience } from './home/Audience';
 import { Testimonials } from './components/Testimonials';
 import { Pricing } from './components/Pricing';
 import { CaseStudiesSection } from './components/CaseStudiesSection';
@@ -16,7 +13,8 @@ import { FAQ } from './components/FAQ';
 import { DemoRequest } from './components/DemoRequest';
 import { Footer } from './components/Footer';
 import { Modals } from './components/Modals';
-import { SignUpModal } from './components/SignUpModal';
+import { SignUpPage } from './components/SignUpPage';
+import { PageTranslate } from './i18n/PageTranslate';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { PaymentSuccessPage } from './components/PaymentSuccessPage';
 import { BlogArticle } from './components/BlogArticle';
@@ -44,12 +42,15 @@ export function App() {
     );
   };
 
-  const getInitialView = (): 'home' | 'privacy' | 'payment-success' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is' => {
+  const getInitialView = (): 'home' | 'signup' | 'privacy' | 'payment-success' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is' => {
     const path = window.location.pathname.toLowerCase();
     const params = new URLSearchParams(window.location.search);
 
     if (path.includes('payment-success') || path.includes('activation-success') || path.includes('checkout-success') || params.get('payment') === 'success') {
       return 'payment-success';
+    }
+    if (isSignUpUrl()) {
+      return 'signup';
     }
     if (path === '/privacy-policy' || path.startsWith('/privacy')) {
       return 'privacy';
@@ -78,7 +79,7 @@ export function App() {
     return 'home';
   };
 
-  const [currentView, setCurrentView] = useState<'home' | 'privacy' | 'payment-success' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is'>(() => getInitialView());
+  const [currentView, setCurrentView] = useState<'home' | 'signup' | 'privacy' | 'payment-success' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is'>(() => getInitialView());
 
   const [activeNav, setActiveNav] = useState(() => {
     const p = window.location.pathname.toLowerCase();
@@ -88,8 +89,8 @@ export function App() {
     return 'home';
   });
   const [trialModalOpen, setTrialModalOpen] = useState(false);
-  const [signUpModalOpen, setSignUpModalOpen] = useState<boolean>(() => isSignUpUrl());
   const [connectingChannel, setConnectingChannel] = useState<string | undefined>();
+  const [signUpType, setSignUpType] = useState<'hotel' | 'villa' | undefined>();
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
 
@@ -132,15 +133,12 @@ export function App() {
       const p = window.location.pathname.toLowerCase();
       if (p.includes('payment-success') || p.includes('activation-success') || p.includes('checkout-success')) {
         setCurrentView('payment-success');
-        setSignUpModalOpen(false);
       } else if (p === '/privacy-policy' || p.startsWith('/privacy')) {
         setCurrentView('privacy');
         setActiveNav('privacy');
-        setSignUpModalOpen(false);
       } else if (p === '/connectivities' || p === '/connectivities/' || p === '/connectivity' || p === '/channels' || p === '/ota-channels') {
         setCurrentView('home');
         setActiveNav('connectivities');
-        setSignUpModalOpen(false);
         setTimeout(() => {
           const el = document.getElementById('connectivities') || document.getElementById('ota-channels');
           if (el) el.scrollIntoView({ behavior: 'smooth' });
@@ -148,37 +146,28 @@ export function App() {
       } else if (p.includes('how-to-sign-up-top-5-otas') || p.includes('top-5-otas') || p.includes('sign-up-top-5-otas') || p.includes('otas-southeast-asia-australia')) {
         setCurrentView('blog-top-5-otas');
         setActiveNav('blog');
-        setSignUpModalOpen(false);
       } else if (p.includes('hotel-channel-manager-vs-pms') || p.includes('channel-manager-vs-pms') || p.includes('pms-vs-channel-manager')) {
         setCurrentView('blog-pms-vs-cm');
         setActiveNav('blog');
-        setSignUpModalOpen(false);
       } else if (p.includes('benefits-of-hotel-channel-manager') || p.includes('benefits')) {
         setCurrentView('blog-benefits');
         setActiveNav('blog');
-        setSignUpModalOpen(false);
       } else if (p.includes('how-does-a-hotel-channel-manager-work') || p.includes('how-does-it-work')) {
         setCurrentView('blog-how-it-works');
         setActiveNav('blog');
-        setSignUpModalOpen(false);
       } else if (p.includes('what-is-a-hotel-channel-manager')) {
         setCurrentView('blog-what-is');
         setActiveNav('blog');
-        setSignUpModalOpen(false);
       } else if (p.includes('why-use-hotel-channel-manager')) {
         setCurrentView('blog-why-use');
         setActiveNav('blog');
-        setSignUpModalOpen(false);
       } else if (p === '/blog' || p.startsWith('/blog') || p.startsWith('/insights') || p.startsWith('/article')) {
         setCurrentView('blog-hub');
         setActiveNav('blog');
-        setSignUpModalOpen(false);
       } else if (p === '/sign-up' || p === '/signup' || p === '/register') {
-        setCurrentView('home');
-        setSignUpModalOpen(true);
+        setCurrentView('signup');
       } else {
         setCurrentView('home');
-        setSignUpModalOpen(false);
       }
     };
 
@@ -201,6 +190,7 @@ export function App() {
   const handleSelectPlan = (planName: string, price: number) => {
     setSelectedPlanName(planName);
     setSelectedPlanPrice(price);
+    setSignUpType(/vacation|villa/i.test(planName) ? 'villa' : 'hotel');
     handleOpenSignUp();
   };
 
@@ -339,16 +329,19 @@ export function App() {
     if (window.location.pathname !== '/sign-up') {
       window.history.pushState({}, '', '/sign-up');
     }
-    setSignUpModalOpen(true);
+    setCurrentView('signup');
+    window.scrollTo({ top: 0 });
   };
 
   const handleCloseSignUp = () => {
-    setSignUpModalOpen(false);
     setConnectingChannel(undefined);
+    setSignUpType(undefined);
     const path = window.location.pathname.toLowerCase();
     if (path === '/sign-up' || path === '/signup' || path === '/register') {
       window.history.pushState({}, '', '/');
     }
+    setCurrentView('home');
+    window.scrollTo({ top: 0 });
   };
 
   const scrollToDemo = () => {
@@ -368,7 +361,9 @@ export function App() {
     <LanguageProvider>
       <div className="min-h-screen bg-[#f6fafd] text-[#171c1f] flex flex-col font-sans selection:bg-[#0058bc] selection:text-white">
         {currentView === 'payment-success' ? (
+          <PageTranslate page="payment">
           <PaymentSuccessPage onBackToHome={() => handleNavChange('home')} />
+          </PageTranslate>
         ) : (
           <>
             {/* Top Header Navbar */}
@@ -385,16 +380,27 @@ export function App() {
 
         {/* Main Content Body */}
         <main className="flex-grow pt-20">
-          {currentView === 'privacy' ? (
+          {currentView === 'signup' ? (
+            <SignUpPage
+              onBack={handleCloseSignUp}
+              initialChannel={connectingChannel}
+              initialPropertyType={signUpType}
+            />
+          ) : currentView === 'privacy' ? (
+            <PageTranslate page="privacy">
             <PrivacyPolicy onBackToHome={() => handleNavChange('home')} />
+            </PageTranslate>
           ) : currentView === 'blog-hub' ? (
+            <PageTranslate page="blog-hub">
             <BlogHub
               onBackToHome={() => handleNavChange('home')}
               onSelectArticle={handleSelectArticleBySlug}
               onOpenSignUp={handleOpenSignUp}
               onOpenDemo={scrollToDemo}
             />
+            </PageTranslate>
           ) : currentView === 'blog-top-5-otas' ? (
+            <PageTranslate page="top5">
             <BlogTop5OtasArticle
               onBackToHome={() => handleNavChange('home')}
               onBackToBlog={handleOpenBlogHub}
@@ -402,7 +408,9 @@ export function App() {
               onOpenDemo={scrollToDemo}
               onOpenOtherArticle={handleSelectArticleBySlug}
             />
+            </PageTranslate>
           ) : currentView === 'blog-pms-vs-cm' ? (
+            <PageTranslate page="pms-vs-cm">
             <BlogPmsVsChannelManagerArticle
               onBackToHome={() => handleNavChange('home')}
               onBackToBlog={handleOpenBlogHub}
@@ -410,7 +418,9 @@ export function App() {
               onOpenDemo={scrollToDemo}
               onOpenOtherArticle={handleSelectArticleBySlug}
             />
+            </PageTranslate>
           ) : currentView === 'blog-benefits' ? (
+            <PageTranslate page="benefits">
             <BlogBenefitsArticle
               onBackToHome={() => handleNavChange('home')}
               onBackToBlog={handleOpenBlogHub}
@@ -418,7 +428,9 @@ export function App() {
               onOpenDemo={scrollToDemo}
               onOpenOtherArticle={handleSelectArticleBySlug}
             />
+            </PageTranslate>
           ) : currentView === 'blog-how-it-works' ? (
+            <PageTranslate page="how-it-works">
             <BlogHowItWorksArticle
               onBackToHome={() => handleNavChange('home')}
               onBackToBlog={handleOpenBlogHub}
@@ -426,7 +438,9 @@ export function App() {
               onOpenDemo={scrollToDemo}
               onOpenOtherArticle={handleSelectArticleBySlug}
             />
+            </PageTranslate>
           ) : currentView === 'blog-what-is' ? (
+            <PageTranslate page="what-is">
             <BlogWhatIsArticle
               onBackToHome={() => handleNavChange('home')}
               onBackToBlog={handleOpenBlogHub}
@@ -434,7 +448,9 @@ export function App() {
               onOpenDemo={scrollToDemo}
               onOpenOtherArticle={handleSelectArticleBySlug}
             />
+            </PageTranslate>
           ) : currentView === 'blog-why-use' ? (
+            <PageTranslate page="why-use">
             <BlogArticle
               onBackToHome={() => handleNavChange('home')}
               onBackToBlog={handleOpenBlogHub}
@@ -442,34 +458,24 @@ export function App() {
               onOpenDemo={scrollToDemo}
               onOpenOtherArticle={handleSelectArticleBySlug}
             />
+            </PageTranslate>
           ) : (
             <>
               {/* Hero Section */}
-              <Hero
-                onStartTrial={handleOpenSignUp}
+              <HeroSync
+                onStartTrial={() => handleOpenSignUp()}
                 onBookDemo={scrollToDemo}
               />
 
-              {/* Migration Assistance Banner */}
-              <MigrationBanner />
+              <ChannelTicker />
 
-              {/* Social Proof & OTAs Marquee */}
-              <SocialProof onOpenSignUp={handleOpenSignUp} />
+              <FeatureBento />
 
-              {/* Connected Wholesalers, Bedbanks & DMCs */}
-              <WholesalerSection onOpenSignUp={handleOpenSignUp} />
+              <ChannelMetro onAsk={scrollToDemo} />
 
-              {/* Booking Engine Direct Revenue Generation */}
-              <BookingEngineSection onOpenSignUp={handleOpenSignUp} />
+              <NightShift />
 
-              {/* Direct Metasearch Channels */}
-              <MetaChannelsSection onOpenSignUp={handleOpenSignUp} />
-
-              {/* Global Distribution System (GDS) & Corporate Gateways */}
-              <GDSSection onOpenSignUp={handleOpenSignUp} />
-
-              {/* Core Bento Grid Features */}
-              <FeaturesBento onOpenBookingModal={handleOpenBookingModal} />
+              <Audience onStartTrial={() => handleOpenSignUp()} />
 
               {/* Partner Testimonials */}
               <Testimonials />
@@ -515,11 +521,6 @@ export function App() {
         />
 
         {/* Interactive Modals */}
-        <SignUpModal
-          isOpen={signUpModalOpen}
-          onClose={handleCloseSignUp}
-          initialChannel={connectingChannel}
-        />
 
             <Modals
               trialOpen={trialModalOpen}

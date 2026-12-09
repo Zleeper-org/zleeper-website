@@ -1033,7 +1033,7 @@ export const BlogHowItWorksArticle: React.FC<BlogHowItWorksArticleProps> = ({
                 Why Hotels Should Use a Channel Manager: 10 Reasons to Choose Zleeper
               </h4>
               <p className="text-xs text-slate-500 mt-2 line-clamp-2">
-                Explore 10 proven commercial reasons why independent hotels and multi-unit operators adopt Zleeper with flat $5/room pricing.
+                Explore 10 proven commercial reasons why independent hotels and multi-unit operators adopt Zleeper, with pricing from $20/month for hotels & resorts (1–4 rooms) and $14/month for villas (1–2 rooms).
               </p>
             </div>
           </div>
@@ -1049,7 +1049,7 @@ export const BlogHowItWorksArticle: React.FC<BlogHowItWorksArticleProps> = ({
               Ready to Simplify Your Hotel Distribution?
             </h3>
             <p className="text-blue-100 text-xs sm:text-sm leading-relaxed">
-              Connect to 300+ OTAs, eliminate overbookings, and automate your front desk operations with Zleeper. Simple flat $5/room/month with no setup fees.
+              Connect to 300+ OTAs, eliminate overbookings, and automate your front desk operations with Zleeper. Pricing from $20/month for hotels & resorts (1–4 rooms) and $14/month for villas (1–2 rooms), with no setup fees.
             </p>
           </div>
 

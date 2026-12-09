@@ -1,5 +1,7 @@
 import React from 'react';
-import { ZleeperLogo } from './ZleeperLogo';
+import { StickerHeading } from '../home/ui';
+import { useSiteCopy, useLocale } from '../i18n';
+import { fill } from '../home/copy';
 
 interface BlogPreviewSectionProps {
   onOpenTop5OtasArticle?: () => void;
@@ -20,279 +22,122 @@ export const BlogPreviewSection: React.FC<BlogPreviewSectionProps> = ({
   onOpenWhyUseArticle,
   onOpenBlogHub,
 }) => {
+  const B = useSiteCopy().blog;
+  const locale = useLocale();
+  const fmtDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+  const articles = [
+    {
+      onClick: onOpenTop5OtasArticle || onOpenBlogHub,
+      label: B.articles[0].label,
+      read: fill(B.minRead, { n: 8 }),
+      title: B.articles[0].title,
+      desc: B.articles[0].desc,
+      icon: 'travel_explore',
+      chip: B.articles[0].chip,
+      date: fmtDate('2026-02-26'),
+      band: 'bg-zmoon',
+    },
+    {
+      onClick: onOpenPmsVsCmArticle || onOpenBlogHub,
+      label: B.articles[1].label,
+      read: fill(B.minRead, { n: 8 }),
+      title: B.articles[1].title,
+      desc: B.articles[1].desc,
+      icon: 'compare_arrows',
+      chip: B.articles[1].chip,
+      date: fmtDate('2026-02-23'),
+      band: 'bg-zblue',
+    },
+    {
+      onClick: onOpenBenefitsArticle || onOpenBlogHub,
+      label: B.articles[2].label,
+      read: fill(B.minRead, { n: 9 }),
+      title: B.articles[2].title,
+      desc: B.articles[2].desc,
+      icon: 'verified',
+      chip: B.articles[2].chip,
+      date: fmtDate('2026-02-22'),
+      band: 'bg-zmint',
+    },
+    {
+      onClick: onOpenHowItWorksArticle || onOpenWhatIsArticle,
+      label: B.articles[3].label,
+      read: fill(B.minRead, { n: 8 }),
+      title: B.articles[3].title,
+      desc: B.articles[3].desc,
+      icon: 'device_hub',
+      chip: B.articles[3].chip,
+      date: fmtDate('2026-02-21'),
+      band: 'bg-[#ffb3c7]',
+    },
+    {
+      onClick: onOpenWhatIsArticle,
+      label: B.articles[4].label,
+      read: fill(B.minRead, { n: 7 }),
+      title: B.articles[4].title,
+      desc: B.articles[4].desc,
+      icon: 'schema',
+      chip: B.articles[4].chip,
+      date: fmtDate('2026-02-10'),
+      band: 'bg-[#b9a6ff]',
+    },
+  ];
+
   return (
-    <section className="py-20 bg-white border-t border-slate-100" id="insights">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 space-y-12">
-        {/* Section Header */}
+    <section className="relative py-16 sm:py-24 bg-[#fff7e0] dots-ink border-b-[3px] border-ink" id="insights">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
-            <span className="px-3.5 py-1 bg-[#0058bc]/10 text-[#0058bc] text-xs font-extrabold uppercase tracking-wider rounded-full inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#0058bc] animate-pulse" />
-              Hospitality Insights & Distribution Guides
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] sm:text-[12px] font-extrabold uppercase tracking-[0.12em] stk-sm mb-5 bg-ink text-white">
+              <span className="w-2 h-2 rounded-full bg-zmoon" />
+              {B.badge}
             </span>
-            <h2 className="font-headline-md text-3xl sm:text-4xl font-extrabold text-[#0f172a] tracking-tight">
-              Master Modern Hotel Channel Management & PMS
-            </h2>
-            <p className="text-slate-600 font-body-md text-sm sm:text-base leading-relaxed">
-              In-depth guides, technology comparisons, operational frameworks, and revenue management strategies for hoteliers across Australia, Southeast Asia, and globally.
+            <StickerHeading lead={B.lead} pop={B.pop} />
+            <p className="mt-4 text-ink/70 text-[16px] sm:text-[17px] font-medium leading-relaxed">
+              {B.sub}
             </p>
           </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onOpenBlogHub || onOpenTop5OtasArticle || onOpenPmsVsCmArticle}
-              className="inline-flex items-center gap-2 text-sm font-extrabold text-[#0058bc] hover:text-blue-700 transition-colors group cursor-pointer px-4 py-2 bg-blue-50/80 hover:bg-blue-100/80 rounded-xl"
-            >
-              <span className="material-symbols-outlined text-[18px]">auto_stories</span>
-              <span>Explore All Guides (6)</span>
-              <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">
-                arrow_forward
-              </span>
-            </button>
-          </div>
+          <button
+            onClick={onOpenBlogHub || onOpenTop5OtasArticle || onOpenPmsVsCmArticle}
+            className="stk-btn self-start md:self-auto bg-white text-ink rounded-xl px-4 py-2.5 text-[14px] font-extrabold inline-flex items-center gap-2 whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]">auto_stories</span>
+            {fill(B.all, { n: 6 })}
+            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </button>
         </div>
 
-        {/* 4-Article Responsive Grid (Sorted by latest) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-6">
-          {/* Article 1: Sign Up for Top 5 OTAs in SEA & Australia (Newest) */}
-          <div
-            onClick={onOpenTop5OtasArticle || onOpenBlogHub}
-            className="bg-gradient-to-br from-[#f8fbff] to-white rounded-3xl p-6 border border-cyan-300/80 shadow-[0_10px_35px_rgba(0,180,216,0.1)] hover:shadow-xl hover:border-[#00d2ff] transition-all cursor-pointer group flex flex-col justify-between relative overflow-hidden ring-2 ring-[#0058bc]/10"
-          >
-            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-cyan-200/40 via-blue-50/20 to-transparent rounded-bl-full pointer-events-none" />
-
-            <div className="space-y-4 relative z-10">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-2 py-0.5 bg-gradient-to-r from-[#0058bc] to-[#00d2ff] text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-xs">
-                  ★ Newest Host Guide
+        <div className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {articles.map((a, i) => (
+            <button
+              key={a.title}
+              type="button"
+              onClick={a.onClick}
+              className={`group text-left bg-white rounded-3xl stk-lg overflow-hidden flex flex-col transition-transform hover:-translate-y-1.5 ${i === 0 ? 'md:col-span-2' : ''} ${i % 2 ? 'lg:rotate-[0.5deg]' : 'lg:-rotate-[0.5deg]'}`}
+            >
+              <div className={`${a.band} dots-light h-24 border-b-[3px] border-ink flex items-center justify-between px-4`}>
+                <span className="w-12 h-12 rounded-xl bg-white stk-sm flex items-center justify-center group-hover:animate-wiggle">
+                  <span className="material-symbols-outlined text-[26px] text-ink">{a.icon}</span>
                 </span>
-                <span className="px-2 py-0.5 bg-blue-50 text-[#0058bc] text-[11px] font-semibold rounded-full flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]">timer</span>
-                  8 Min Read
+                <span className="bg-white stk-sm rounded-md px-2 py-0.5 text-[11px] font-extrabold text-ink flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[14px]">timer</span>
+                  {a.read}
                 </span>
               </div>
-
-              <h3 className="text-lg font-extrabold text-[#0f172a] group-hover:text-[#0058bc] transition-colors leading-tight">
-                Where to List: Sign Up for Top 5 OTAs in SEA & Australia
-              </h3>
-
-              <p className="text-slate-600 text-xs leading-relaxed line-clamp-3">
-                Direct sign-up URLs, market share data, and automation tips for Booking.com, Agoda, Airbnb, Traveloka, and Tiket.com.
-              </p>
-
-              <div className="p-2.5 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[#0058bc] text-sm">travel_explore</span>
-                  <span className="text-[11px] font-bold text-slate-800">Top 5 OTAs Guide</span>
+              <div className="p-5 flex flex-col flex-1">
+                <span className="self-start bg-ink text-white rounded-md px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider">{a.label}</span>
+                <h3 className={`mt-3 font-display font-extrabold text-ink leading-snug ${i === 0 ? 'text-[22px] sm:text-[28px]' : 'text-[19px]'} group-hover:text-zblue transition-colors`}>{a.title}</h3>
+                <p className="mt-2 text-ink/65 text-[13.5px] font-medium leading-relaxed line-clamp-3">{a.desc}</p>
+                <div className="mt-auto pt-5 flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-extrabold text-zblue flex items-center gap-1">
+                    {B.read}
+                    <span className="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-1">arrow_forward</span>
+                  </span>
+                  <span className="text-[11px] text-ink/45 font-bold">{a.date}</span>
                 </div>
-                <span className="text-[9px] font-extrabold text-[#0058bc] bg-blue-50 px-1.5 py-0.5 rounded">
-                  Corridor 2026
-                </span>
               </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 relative z-10 mt-4">
-              <span className="text-xs font-extrabold text-[#0058bc] group-hover:underline flex items-center gap-1">
-                <span>Read Guide</span>
-                <span className="material-symbols-outlined text-[14px] transition-transform group-hover:translate-x-1">
-                  arrow_forward
-                </span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">Feb 26, 2026</span>
-            </div>
-          </div>
-
-          {/* Article 2: Hotel Channel Manager vs PMS */}
-          <div
-            onClick={onOpenPmsVsCmArticle || onOpenBlogHub}
-            className="bg-gradient-to-br from-[#f8fbff] to-white rounded-3xl p-6 border border-blue-200/90 shadow-[0_10px_35px_rgba(0,88,188,0.06)] hover:shadow-xl hover:border-blue-400 transition-all cursor-pointer group flex flex-col justify-between relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-blue-200/40 via-cyan-50/20 to-transparent rounded-bl-full pointer-events-none" />
-
-            <div className="space-y-4 relative z-10">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-2 py-0.5 bg-[#0058bc] text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-xs">
-                  Tech Architecture
-                </span>
-                <span className="px-2 py-0.5 bg-blue-50 text-[#0058bc] text-[11px] font-semibold rounded-full flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]">timer</span>
-                  8 Min Read
-                </span>
-              </div>
-
-              <h3 className="text-lg font-extrabold text-[#0f172a] group-hover:text-[#0058bc] transition-colors leading-tight">
-                Hotel Channel Manager vs PMS: The Difference
-              </h3>
-
-              <p className="text-slate-600 text-xs leading-relaxed line-clamp-3">
-                Learn PMS vs Channel Manager: internal operations vs external distribution, and how Zleeper combines both.
-              </p>
-
-              <div className="p-2.5 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[#0058bc] text-sm">compare_arrows</span>
-                  <span className="text-[11px] font-bold text-slate-800">PMS + Channel Manager</span>
-                </div>
-                <span className="text-[9px] font-extrabold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
-                  All-in-One
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 relative z-10 mt-4">
-              <span className="text-xs font-extrabold text-[#0058bc] group-hover:underline flex items-center gap-1">
-                <span>Read Guide</span>
-                <span className="material-symbols-outlined text-[14px] transition-transform group-hover:translate-x-1">
-                  arrow_forward
-                </span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">Feb 23, 2026</span>
-            </div>
-          </div>
-
-          {/* Article 2: Benefits of Using a Hotel Channel Manager */}
-          <div
-            onClick={onOpenBenefitsArticle || onOpenBlogHub}
-            className="bg-gradient-to-br from-[#f8fbff] to-white rounded-3xl p-6 border border-blue-100/90 shadow-[0_10px_35px_rgba(0,88,188,0.05)] hover:shadow-xl hover:border-blue-300 transition-all cursor-pointer group flex flex-col justify-between relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-cyan-100/40 via-blue-50/20 to-transparent rounded-bl-full pointer-events-none" />
-
-            <div className="space-y-4 relative z-10">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-2 py-0.5 bg-slate-800 text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-xs">
-                  Strategy
-                </span>
-                <span className="px-2 py-0.5 bg-blue-50 text-[#0058bc] text-[11px] font-semibold rounded-full flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]">timer</span>
-                  9 Min Read
-                </span>
-              </div>
-
-              <h3 className="text-lg font-extrabold text-[#0f172a] group-hover:text-[#0058bc] transition-colors leading-tight">
-                Benefits of Using a Hotel Channel Manager
-              </h3>
-
-              <p className="text-slate-600 text-xs leading-relaxed line-clamp-3">
-                Discover the 16 core benefits: reduce overbookings, save 60+ hrs/mo, manage 300+ OTAs, and grow revenue.
-              </p>
-
-              <div className="p-2.5 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[#0058bc] text-sm">verified</span>
-                  <span className="text-[11px] font-bold text-slate-800">16 Strategic Drivers</span>
-                </div>
-                <span className="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
-                  Operations & Rev
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 relative z-10 mt-4">
-              <span className="text-xs font-extrabold text-[#0058bc] group-hover:underline flex items-center gap-1">
-                <span>Read Guide</span>
-                <span className="material-symbols-outlined text-[14px] transition-transform group-hover:translate-x-1">
-                  arrow_forward
-                </span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">Feb 22, 2026</span>
-            </div>
-          </div>
-
-          {/* Article 3: How Does a Hotel Channel Manager Work? */}
-          <div
-            onClick={onOpenHowItWorksArticle || onOpenWhatIsArticle}
-            className="bg-gradient-to-br from-[#f8fbff] to-white rounded-3xl p-6 border border-slate-200/80 shadow-[0_10px_35px_rgba(0,88,188,0.04)] hover:shadow-xl hover:border-blue-300 transition-all cursor-pointer group flex flex-col justify-between relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-blue-100/30 via-cyan-50/20 to-transparent rounded-bl-full pointer-events-none" />
-
-            <div className="space-y-4 relative z-10">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-2 py-0.5 bg-slate-700 text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-xs">
-                  Architecture
-                </span>
-                <span className="px-2 py-0.5 bg-blue-50 text-[#0058bc] text-[11px] font-semibold rounded-full flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]">timer</span>
-                  8 Min Read
-                </span>
-              </div>
-
-              <h3 className="text-lg font-extrabold text-[#0f172a] group-hover:text-[#0058bc] transition-colors leading-tight">
-                How Does a Hotel Channel Manager Work?
-              </h3>
-
-              <p className="text-slate-600 text-xs leading-relaxed line-clamp-3">
-                Learn step by step how a channel manager connects PMS to OTAs, pools inventory, and stops double bookings.
-              </p>
-
-              <div className="p-2.5 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[#0058bc] text-sm">device_hub</span>
-                  <span className="text-[11px] font-bold text-slate-800">2-Way Sync Engine</span>
-                </div>
-                <span className="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
-                  Step-by-Step
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 relative z-10 mt-4">
-              <span className="text-xs font-extrabold text-[#0058bc] group-hover:underline flex items-center gap-1">
-                <span>Read Guide</span>
-                <span className="material-symbols-outlined text-[14px] transition-transform group-hover:translate-x-1">
-                  arrow_forward
-                </span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">Feb 21, 2026</span>
-            </div>
-          </div>
-
-          {/* Article 4: What is a Hotel Channel Manager? Complete Guide 2026 */}
-          <div
-            onClick={onOpenWhatIsArticle}
-            className="bg-gradient-to-br from-[#f8fbff] to-white rounded-3xl p-6 border border-slate-200/80 shadow-[0_10px_35px_rgba(0,88,188,0.04)] hover:shadow-xl hover:border-blue-300 transition-all cursor-pointer group flex flex-col justify-between relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-indigo-100/30 via-purple-50/20 to-transparent rounded-bl-full pointer-events-none" />
-
-            <div className="space-y-4 relative z-10">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-2 py-0.5 bg-indigo-600 text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-xs">
-                  Foundations
-                </span>
-                <span className="px-2 py-0.5 bg-blue-50 text-[#0058bc] text-[11px] font-semibold rounded-full flex items-center gap-0.5">
-                  <span className="material-symbols-outlined text-[13px]">timer</span>
-                  7 Min Read
-                </span>
-              </div>
-
-              <h3 className="text-lg font-extrabold text-[#0f172a] group-hover:text-[#0058bc] transition-colors leading-tight">
-                What Is a Hotel Channel Manager?
-              </h3>
-
-              <p className="text-slate-600 text-xs leading-relaxed line-clamp-3">
-                Understand PMS vs Channel Manager vs Booking Engine, 2-way sync mechanics, and buyer checklist.
-              </p>
-
-              <div className="p-2.5 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[#0058bc] text-sm">schema</span>
-                  <span className="text-[11px] font-bold text-slate-800">PMS vs CM vs Engine</span>
-                </div>
-                <span className="text-[9px] font-extrabold text-[#0058bc] bg-blue-50 px-1.5 py-0.5 rounded">
-                  Tech Stack
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2 relative z-10 mt-4">
-              <span className="text-xs font-extrabold text-[#0058bc] group-hover:underline flex items-center gap-1">
-                <span>Read Guide</span>
-                <span className="material-symbols-outlined text-[14px] transition-transform group-hover:translate-x-1">
-                  arrow_forward
-                </span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">Feb 10, 2026</span>
-            </div>
-          </div>
+            </button>
+          ))}
         </div>
       </div>
     </section>

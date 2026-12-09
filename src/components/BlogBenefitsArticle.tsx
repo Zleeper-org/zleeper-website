@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ZleeperLogo } from './ZleeperLogo';
+import { getPricingDetails } from './SignUpPage';
 
 interface BlogBenefitsArticleProps {
   onBackToHome: () => void;
@@ -595,9 +596,9 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
               </div>
 
               <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 text-center space-y-1">
-                <div className="text-[11px] font-bold text-slate-300 uppercase">Zleeper Flat Rate</div>
-                <div className="text-2xl sm:text-3xl font-black text-white">${roomCount * 5}/mo</div>
-                <div className="text-[11px] text-[#00d2ff]">Flat $5 / room / mo</div>
+                <div className="text-[11px] font-bold text-slate-300 uppercase">Zleeper Monthly Price</div>
+                <div className="text-2xl sm:text-3xl font-black text-white">${getPricingDetails('hotel', roomCount).monthlyTotal}/mo</div>
+                <div className="text-[11px] text-[#00d2ff]">Hotel / Resort: $20 for 1–4 rooms + $5/extra room</div>
               </div>
             </div>
           </div>
@@ -804,7 +805,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
               <div className="text-[11px] text-slate-200 mt-0.5">Bali, Bangkok, KL, Singapore</div>
             </div>
             <div className="p-4 bg-white/10 rounded-2xl border border-white/15 text-center">
-              <div className="text-lg font-black text-[#00d2ff]">Flat $5/Room</div>
+              <div className="text-lg font-black text-[#00d2ff]">Hotels $20 · Villas $14</div>
               <div className="text-[11px] text-slate-200 mt-0.5">Transparent Monthly Pricing</div>
             </div>
             <div className="p-4 bg-white/10 rounded-2xl border border-white/15 text-center">
@@ -867,7 +868,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
                 10 Reasons Hotels Choose Zleeper
               </h4>
               <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                Explore the top 10 reasons boutique resorts switch to Zleeper at $5/room/month.
+                Explore the top 10 reasons boutique resorts switch to Zleeper, from $20/month for hotels & resorts (1–4 rooms) and $14/month for villas (1–2 rooms).
               </p>
             </div>
           </div>
@@ -920,7 +921,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
               Ready to Save Time, Eliminate Overbookings, and Grow Revenue?
             </h3>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Experience the full power of Zleeper Channel Manager & Front Office. 14-day free trial, transparent flat $5/room/month pricing, and dedicated local support across Australia and Southeast Asia.
+              Experience the full power of Zleeper Channel Manager & Front Office. 14-day free trial, transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)), and dedicated local support across Australia and Southeast Asia.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">

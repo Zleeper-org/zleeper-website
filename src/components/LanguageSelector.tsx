@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { SUPPORTED_LANGUAGES, applyGoogleTranslateLanguage } from '../utils/locationLanguage';
 import { useLanguage } from '../context/LanguageContext';
+import { useSiteCopy } from '../i18n';
 
 interface LanguageSelectorProps {
   className?: string;
@@ -9,6 +10,7 @@ interface LanguageSelectorProps {
 
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ className = '', isMobile = false }) => {
   const { currentLang, setLanguage, countryName } = useLanguage();
+  const S = useSiteCopy();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -65,13 +67,13 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ className = 
             <div className="mb-2 p-2 bg-[#0058bc]/5 rounded-xl border border-[#0058bc]/10 flex items-start gap-2 text-[11px] text-[#0058bc] font-medium">
               <span className="material-symbols-outlined text-sm shrink-0 mt-0.5">location_on</span>
               <div>
-                Auto-detected: <strong className="font-bold">{countryName}</strong>
+                {S.lang.detected} <strong className="font-bold">{countryName}</strong>
               </div>
             </div>
           )}
 
           <div className="text-[10px] uppercase font-extrabold tracking-widest text-gray-400 px-2 py-1 flex items-center justify-between">
-            <span>Select Language</span>
+            <span>{S.lang.title}</span>
             <span className="material-symbols-outlined text-xs">translate</span>
           </div>
 

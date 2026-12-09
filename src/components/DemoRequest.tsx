@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { useSiteCopy } from '../i18n';
 import { trackDemoLeadEvent } from '../utils/metaPixel';
+import { Koala, SectionHead } from '../home/ui';
 
 export const DemoRequest: React.FC = () => {
   const { t } = useLanguage();
+  const D = useSiteCopy().demo;
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -50,154 +53,119 @@ export const DemoRequest: React.FC = () => {
     }
   };
 
+  const field =
+    'w-full px-4 py-3.5 rounded-xl border-[2.5px] border-ink bg-white text-ink text-[15px] font-semibold placeholder:text-ink/35 outline-none focus:ring-4 focus:ring-zmoon/70 transition-shadow';
+  const label = 'text-[12.5px] font-extrabold text-ink uppercase tracking-wider';
+
   return (
-    <section id="demo" className="py-24 sm:py-32 px-4 sm:px-8 bg-white/50">
-      <div className="max-w-[900px] mx-auto glass p-8 sm:p-16 rounded-[2.5rem] sm:rounded-[3rem] shadow-2xl border border-white/60">
-        <div className="text-center mb-12 sm:mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0058bc]/10 text-[#0058bc] text-xs font-bold uppercase tracking-wider mb-3">
-            {t.demoRequest.badge}
+    <section id="demo" className="relative py-16 sm:py-24 bg-zblue dots-light border-b-[3px] border-ink scroll-mt-20 overflow-hidden">
+      <div className="max-w-[1180px] mx-auto px-4 sm:px-8 grid lg:grid-cols-[0.8fr_1.2fr] gap-10 lg:gap-14 items-center">
+        <div>
+          <SectionHead badge={t.demoRequest.badge} title={t.demoRequest.title} subtitle={t.demoRequest.subtitle} dark />
+          <div className="hidden lg:flex mt-10 items-end gap-3">
+            <Koala mood="wow" className="w-24 h-24 animate-bob" />
+            <span className="bg-white stk rounded-2xl px-3.5 py-2 font-display font-extrabold text-ink text-[16px] mb-12 rotate-2">{D.tag}</span>
           </div>
-          <h2 className="font-headline-lg text-[32px] sm:text-[40px] text-[#0f172a] mb-3">
-            {t.demoRequest.title}
-          </h2>
-          <p className="text-[#414755] font-body-lg">
-            {t.demoRequest.subtitle}
-          </p>
         </div>
 
-        {submitted ? (
-          <div className="bg-[#00D47E]/15 border border-[#00D47E]/30 text-[#006a3c] p-8 rounded-2xl text-center space-y-4 animate-in fade-in zoom-in-95 duration-300">
-            <span className="material-symbols-outlined text-[48px] text-[#00D47E]">check_circle</span>
-            <h3 className="font-headline-md text-2xl font-bold">{t.demoRequest.sentTitle}</h3>
-            <p className="text-sm font-medium max-w-md mx-auto leading-relaxed">
-              {t.demoRequest.sentText}
-            </p>
-            <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
-              <a
-                href={`mailto:sales@zleeperglobal.com?subject=${encodeURIComponent(`Demo Walkthrough Request from ${fullName}`)}&body=${encodeURIComponent(`Demo Request Inquiry:\n\nFull Name: ${fullName}\nEmail: ${email}\nPhone: ${phone || 'N/A'}\nProperty Location: ${location || 'N/A'}\nProperty Type: ${propertyType}\nNotes: ${message || 'None'}\n`)}`}
-                className="px-6 py-2.5 bg-[#0f172a] text-white rounded-xl text-sm font-bold shadow-md hover:bg-[#0058bc] transition-all inline-flex items-center justify-center gap-2"
-              >
-                <span className="material-symbols-outlined text-base">mail</span>
-                Open Email Client (sales@zleeperglobal.com)
-              </a>
-              <button
-                onClick={() => {
-                  setSubmitted(false);
-                  setFullName('');
-                  setEmail('');
-                  setPhone('');
-                  setLocation('');
-                  setMessage('');
-                }}
-                className="px-6 py-2.5 bg-gray-200 text-gray-800 rounded-xl text-sm font-bold hover:bg-gray-300 transition-all"
-              >
-                Submit Another Request
-              </button>
+        <div className="bg-white rounded-3xl stk-lg p-6 sm:p-9" style={{ boxShadow: '7px 7px 0 #ffc83d' }}>
+          {submitted ? (
+            <div className="text-center space-y-4 py-6">
+              <span className="inline-flex w-16 h-16 rounded-2xl bg-zmint stk items-center justify-center">
+                <span className="material-symbols-outlined text-[36px] text-ink">check</span>
+              </span>
+              <h3 className="font-display font-extrabold text-ink text-[26px]">{t.demoRequest.sentTitle}</h3>
+              <p className="text-[15px] font-medium text-ink/70 max-w-md mx-auto leading-relaxed">{t.demoRequest.sentText}</p>
+              <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+                <a
+                  href={`mailto:sales@zleeperglobal.com?subject=${encodeURIComponent(`Demo Walkthrough Request from ${fullName}`)}&body=${encodeURIComponent(`Demo Request Inquiry:\n\nFull Name: ${fullName}\nEmail: ${email}\nPhone: ${phone || 'N/A'}\nProperty Location: ${location || 'N/A'}\nProperty Type: ${propertyType}\nNotes: ${message || 'None'}\n`)}`}
+                  className="stk-btn px-5 py-2.5 bg-ink text-white rounded-xl text-[14px] font-extrabold inline-flex items-center justify-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-[18px]">mail</span>
+                  {D.openEmail} (sales@zleeperglobal.com)
+                </a>
+                <button
+                  onClick={() => {
+                    setSubmitted(false);
+                    setFullName('');
+                    setEmail('');
+                    setPhone('');
+                    setLocation('');
+                    setMessage('');
+                  }}
+                  className="stk-btn px-5 py-2.5 bg-white text-ink rounded-xl text-[14px] font-extrabold"
+                >
+                  {D.another}
+                </button>
+              </div>
             </div>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-            <div className="flex flex-col gap-2">
-              <label className="text-[13px] font-extrabold text-[#0f172a] uppercase tracking-widest ml-1">
-                {t.demoRequest.fullName}
+          ) : (
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <label className="flex flex-col gap-2">
+                <span className={label}>{t.demoRequest.fullName}</span>
+                <input required type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={D.phName} className={field} />
               </label>
-              <input
-                required
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="John Doe"
-                className="p-4 rounded-2xl border border-gray-200 bg-white/70 focus:border-[#0058bc] focus:ring-2 focus:ring-[#0058bc]/20 outline-none transition-all text-sm font-medium"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label className="text-[13px] font-extrabold text-[#0f172a] uppercase tracking-widest ml-1">
-                {t.demoRequest.email}
+              <label className="flex flex-col gap-2">
+                <span className={label}>{t.demoRequest.email}</span>
+                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={D.phEmail} className={field} />
               </label>
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. john@property.com"
-                className="p-4 rounded-2xl border border-gray-200 bg-white/70 focus:border-[#0058bc] focus:ring-2 focus:ring-[#0058bc]/20 outline-none transition-all text-sm font-medium"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label className="text-[13px] font-extrabold text-[#0f172a] uppercase tracking-widest ml-1">
-                {t.demoRequest.phone}
+              <label className="flex flex-col gap-2">
+                <span className={label}>{t.demoRequest.phone}</span>
+                <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 (555) 000-0000" className={field} />
               </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+1 (555) 000-0000"
-                className="p-4 rounded-2xl border border-gray-200 bg-white/70 focus:border-[#0058bc] focus:ring-2 focus:ring-[#0058bc]/20 outline-none transition-all text-sm font-medium"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label className="text-[13px] font-extrabold text-[#0f172a] uppercase tracking-widest ml-1">
-                {t.demoRequest.location}
+              <label className="flex flex-col gap-2">
+                <span className={label}>{t.demoRequest.location}</span>
+                <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder={D.phLocation} className={field} />
               </label>
-              <input
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="e.g. Bali, Indonesia or Miami, USA"
-                className="p-4 rounded-2xl border border-gray-200 bg-white/70 focus:border-[#0058bc] focus:ring-2 focus:ring-[#0058bc]/20 outline-none transition-all text-sm font-medium"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <label className="text-[13px] font-extrabold text-[#0f172a] uppercase tracking-widest ml-1">
-                {t.demoRequest.propertyType}
+              <div className="flex flex-col gap-2 md:col-span-2">
+                <span className={label}>{t.demoRequest.propertyType}</span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label={t.demoRequest.propertyType}>
+                  {[
+                    ['Boutique Hotel', 'hotel'],
+                    ['Vacation Rental', 'villa'],
+                    ['Bed & Breakfast', 'bed'],
+                    ['Multi-unit Hotel', 'domain'],
+                  ].map(([v, icon], idx) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={propertyType === v}
+                      onClick={() => setPropertyType(v)}
+                      className={`stk-btn rounded-xl px-2 py-2.5 text-[12.5px] font-extrabold flex flex-col items-center gap-1 ${propertyType === v ? 'bg-zmoon text-ink' : 'bg-white text-ink'}`}
+                    >
+                      <span className="material-symbols-outlined text-[22px]">{icon}</span>
+                      {D.types[idx] || v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="flex flex-col gap-2 md:col-span-2">
+                <span className={label}>{t.demoRequest.message}</span>
+                <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="..." className={`${field} resize-none`} />
               </label>
-              <select
-                value={propertyType}
-                onChange={(e) => setPropertyType(e.target.value)}
-                className="p-4 rounded-2xl border border-gray-200 bg-white/70 focus:border-[#0058bc] focus:ring-2 focus:ring-[#0058bc]/20 outline-none transition-all text-sm font-medium text-gray-800"
-              >
-                <option value="Boutique Hotel">Boutique Hotel</option>
-                <option value="Vacation Rental">Vacation Rental</option>
-                <option value="Bed & Breakfast">Bed &amp; Breakfast</option>
-                <option value="Multi-unit Hotel">Multi-unit Hotel</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <label className="text-[13px] font-extrabold text-[#0f172a] uppercase tracking-widest ml-1">
-                {t.demoRequest.message}
-              </label>
-              <textarea
-                rows={4}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="..."
-                className="p-4 rounded-2xl border border-gray-200 bg-white/70 focus:border-[#0058bc] focus:ring-2 focus:ring-[#0058bc]/20 outline-none transition-all text-sm font-medium resize-none"
-              ></textarea>
-            </div>
-
-            <div className="md:col-span-2 pt-2">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-5 bg-[#0f172a] text-white rounded-2xl font-bold shadow-xl hover:bg-[#0058bc] transition-all glow-primary text-base active:scale-98 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                    {t.demoRequest.submitting}
-                  </>
-                ) : (
-                  t.demoRequest.submitBtn
-                )}
-              </button>
-            </div>
-          </form>
-        )}
+              <div className="md:col-span-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="stk-btn w-full py-4 bg-zblue text-white rounded-xl font-extrabold text-[16px] disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                      {t.demoRequest.submitting}
+                    </>
+                  ) : (
+                    <>
+                      {t.demoRequest.submitBtn}
+                      <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </div>
     </section>
   );

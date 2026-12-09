@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { CaseStudy } from '../types';
+import { AnimatePresence, motion } from 'motion/react';
 import { useLanguage } from '../context/LanguageContext';
+import { SectionHead } from '../home/ui';
 
 const caseStudiesData: CaseStudy[] = [
   {
@@ -58,101 +60,78 @@ export const CaseStudiesSection: React.FC = () => {
   const selectedStudy = caseStudiesList.find((s) => s.id === selectedId) || caseStudiesList[0] || caseStudiesData[0];
 
   return (
-    <section id="case-studies-section" className="py-24 sm:py-32 px-4 sm:px-8 bg-white/60 relative">
-      <div className="max-w-[1440px] mx-auto">
-        {/* Header */}
-        <div className="text-center mb-16 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0058bc]/10 text-[#0058bc] text-xs font-bold uppercase tracking-wider">
-            {t.caseStudies.badge}
-          </div>
-          <h2 className="font-headline-lg text-[32px] sm:text-[40px] text-[#0f172a]">
-            {t.caseStudies.title}
-          </h2>
-          <p className="text-[#414755] font-body-lg max-w-xl mx-auto">
-            {t.caseStudies.subtitle}
-          </p>
-        </div>
+    <section id="case-studies-section" className="relative py-16 sm:py-24 bg-[#eaf2ff] dots-blue border-b-[3px] border-ink scroll-mt-20">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
+        <SectionHead badge={t.caseStudies.badge} title={t.caseStudies.title} subtitle={t.caseStudies.subtitle} popClass="bg-zblue text-white" />
 
-        {/* Tab Selection */}
-        <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8 sm:mb-12">
+        {/* Property tabs */}
+        <div className="mt-10 flex flex-wrap gap-2.5 sm:gap-3">
           {caseStudiesList.map((study) => {
             const isActive = selectedStudy.id === study.id;
             return (
               <button
                 key={study.id}
                 onClick={() => setSelectedId(study.id)}
-                className={`px-3.5 sm:px-6 py-2 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-all shadow-sm ${
-                  isActive
-                    ? 'bg-[#0058bc] text-white shadow-lg glow-primary scale-102 sm:scale-105'
-                    : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
-                }`}
+                className={`stk-btn rounded-xl px-3.5 sm:px-5 py-2 sm:py-2.5 text-[13px] sm:text-[14px] font-extrabold ${isActive ? 'bg-zmoon text-ink' : 'bg-white text-ink'}`}
               >
-                {study.propertyName} ({study.units} {t.caseStudies.unitsLabel || 'units'})
+                {study.propertyName} <span className="text-ink/55">· {study.units} {t.caseStudies.unitsLabel || 'units'}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Selected Case Study Highlight Card */}
-        <div className="glass p-6 sm:p-12 rounded-2xl sm:rounded-[2.5rem] border border-white/80 shadow-2xl grid lg:grid-cols-12 gap-6 sm:gap-8 items-center">
-          <div className="lg:col-span-5 space-y-6">
-            <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#0058bc] bg-[#0058bc]/10 px-3 py-1 rounded-full uppercase">
-              {selectedStudy.type} • {selectedStudy.location}
-            </div>
-
-            <h3 className="font-headline-lg text-2xl sm:text-3xl text-[#0f172a]">
-              {selectedStudy.propertyName}
-            </h3>
-
-            <div className="p-6 bg-[#0058bc]/5 rounded-2xl border border-[#0058bc]/15">
-              <span className="text-4xl sm:text-5xl font-extrabold text-[#0058bc] block">
-                {selectedStudy.heroStat}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={selectedStudy.id}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            className="mt-6 bg-white rounded-3xl stk-lg overflow-hidden grid lg:grid-cols-12"
+          >
+            {/* Photo + stat */}
+            <div className="relative lg:col-span-5 min-h-[260px] lg:min-h-full border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-ink">
+              <img src={selectedStudy.image} alt={selectedStudy.propertyName} className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+              <span className="absolute top-4 left-4 bg-white text-ink stk-sm rounded-lg px-2.5 py-1 text-[12px] font-extrabold">
+                {selectedStudy.type} · {selectedStudy.location}
               </span>
-              <span className="text-xs font-extrabold text-[#0f172a] uppercase tracking-wider block mt-1">
-                {selectedStudy.statLabel}
-              </span>
-            </div>
-
-            <p className="text-[#0f172a] font-body-lg italic leading-relaxed">
-              "{selectedStudy.quote}"
-            </p>
-
-            <div className="pt-2">
-              <p className="font-bold text-[#0f172a] text-base">{selectedStudy.author}</p>
-              <p className="text-xs text-gray-500 font-medium">{selectedStudy.role}</p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 space-y-6">
-            <div className="rounded-2xl overflow-hidden shadow-lg h-64 sm:h-72 border border-slate-200/80">
-              <img
-                src={selectedStudy.image}
-                alt={selectedStudy.propertyName}
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="bg-red-50/80 p-5 rounded-2xl border border-red-200/60">
-                <span className="text-[10px] font-extrabold text-[#ba1a1a] uppercase tracking-wider block mb-1">
-                  {t.caseStudies.beforeLabel}
-                </span>
-                <p className="text-xs text-gray-700 font-medium leading-relaxed">
-                  {selectedStudy.before}
-                </p>
-              </div>
-
-              <div className="bg-emerald-50/80 p-5 rounded-2xl border border-emerald-200/60">
-                <span className="text-[10px] font-extrabold text-[#006a3c] uppercase tracking-wider block mb-1">
-                  {t.caseStudies.afterLabel}
-                </span>
-                <p className="text-xs text-gray-700 font-medium leading-relaxed">
-                  {selectedStudy.after}
-                </p>
+              <div className="absolute bottom-4 left-4 bg-zmoon stk rounded-2xl px-4 py-2.5 -rotate-2">
+                <span className="font-display font-extrabold text-ink text-[40px] sm:text-[48px] leading-none block">{selectedStudy.heroStat}</span>
+                <span className="text-[12px] font-extrabold text-ink uppercase tracking-wider">{selectedStudy.statLabel}</span>
               </div>
             </div>
-          </div>
-        </div>
+
+            {/* Story */}
+            <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col">
+              <h3 className="font-display font-extrabold text-ink text-[26px] sm:text-[34px] leading-tight">{selectedStudy.propertyName}</h3>
+              <blockquote className="mt-4 relative bg-[#eaf2ff] border-[2.5px] border-ink rounded-2xl p-4 sm:p-5 text-ink text-[16px] sm:text-[17px] font-semibold leading-relaxed">
+                <span className="absolute -top-4 left-4 font-display font-extrabold text-[44px] leading-none text-zblue" aria-hidden="true">“</span>
+                {selectedStudy.quote}
+              </blockquote>
+              <p className="mt-3 font-bold text-ink">
+                {selectedStudy.author} <span className="text-ink/55 font-semibold">· {selectedStudy.role}</span>
+              </p>
+
+              <div className="mt-6 grid sm:grid-cols-[1fr_auto_1fr] gap-3 items-stretch">
+                <div className="rounded-2xl border-[2.5px] border-ink bg-[#ffe3df] p-4">
+                  <span className="inline-block bg-zcoral text-ink border-2 border-ink rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+                    {t.caseStudies.beforeLabel}
+                  </span>
+                  <p className="text-[13.5px] text-ink/80 font-medium leading-relaxed">{selectedStudy.before}</p>
+                </div>
+                <span className="hidden sm:flex items-center justify-center">
+                  <span className="w-9 h-9 rounded-full bg-zmoon stk-sm flex items-center justify-center material-symbols-outlined text-ink text-[20px]">arrow_forward</span>
+                </span>
+                <div className="rounded-2xl border-[2.5px] border-ink bg-[#dcfbee] p-4">
+                  <span className="inline-block bg-zmint text-ink border-2 border-ink rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+                    {t.caseStudies.afterLabel}
+                  </span>
+                  <p className="text-[13.5px] text-ink/80 font-medium leading-relaxed">{selectedStudy.after}</p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );

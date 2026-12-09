@@ -477,7 +477,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
     },
     {
       q: 'How does Zleeper help hotel owners save money?',
-      a: 'Zleeper eliminates manual labor hours, prevents revenue loss from overbookings and double bookings, and offers transparent room-based pricing ($5/room/month) with zero setup fees and a 14-day free trial.',
+      a: 'Zleeper eliminates manual labor hours, prevents revenue loss from overbookings and double bookings, and offers transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)) with zero setup fees and a 14-day free trial.',
     },
   ];
 
@@ -701,7 +701,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
               </h2>
 
               <p className="text-slate-700 text-sm sm:text-base leading-relaxed">
-                A <strong>hotel channel manager</strong> is specialized hospitality software that connects your property directly to multiple online booking channels, automatically synchronising vital inventory data:
+                <strong>A hotel channel manager</strong> is specialized hospitality software that connects your property directly to multiple online booking channels, automatically synchronising vital inventory data:
               </p>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -826,7 +826,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
                   <p className="text-xs text-white/70">Agoda, Traveloka, and regional OTA connectivity with IDR, SGD, THB, MYR, VND, PHP support.</p>
                 </div>
                 <div className="p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 space-y-1">
-                  <span className="text-lg">⚡ $5/Room / Month</span>
+                  <span className="text-lg">⚡ Hotels $20 · Villas $14 / Month</span>
                   <p className="text-xs text-white/70">Transparent, affordable pricing for independent boutique properties and resorts.</p>
                 </div>
               </div>

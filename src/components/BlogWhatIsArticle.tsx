@@ -385,7 +385,7 @@ export const BlogWhatIsArticle: React.FC<BlogWhatIsArticleProps> = ({
     { title: 'Instant Error Alerts & Audit Logs', desc: 'Transparent logs showing exact sync timestamps and instant connectivity status.' },
     { title: 'Clean, Modern User Interface', desc: 'Fast, responsive interface that your front desk staff can master in minutes.' },
     { title: 'Dedicated Regional Support', desc: 'Local time-zone assistance in Australia and Southeast Asia with responsive onboarding experts.' },
-    { title: 'Transparent, Room-Based Pricing', desc: 'Predictable, flat $5/room/month cost with no hidden commissions or long-term contracts.' },
+    { title: 'Transparent Pricing', desc: 'Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room). No hidden commissions or long-term contracts.' },
   ];
 
   const faqs = [
@@ -561,7 +561,7 @@ export const BlogWhatIsArticle: React.FC<BlogWhatIsArticleProps> = ({
                 </h3>
               </div>
               <p className="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
-                A <strong>hotel channel manager</strong> is a software solution that helps hotels manage their room rates, availability and bookings across multiple online booking channels from one central platform.
+                <strong>A hotel channel manager</strong> is a software solution that helps hotels manage their room rates, availability and bookings across multiple online booking channels from one central platform.
               </p>
               <blockquote className="p-4 bg-white/80 backdrop-blur-sm rounded-2xl border-l-4 border-[#0058bc] text-slate-700 text-sm sm:text-base font-medium italic">
                 “In simple terms: A hotel channel manager helps you sell your rooms across multiple channels without having to manage each channel manually.”
@@ -1036,7 +1036,7 @@ export const BlogWhatIsArticle: React.FC<BlogWhatIsArticleProps> = ({
                     Why Hotels Should Use a Channel Manager: 10 Reasons
                   </h4>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                    10 proven drivers for boutique hotels, flat $5/room pricing, and operational ROI.
+                    10 proven drivers for boutique hotels, pricing from $20/month for hotels & resorts (1–4 rooms) and $14/month for villas (1–2 rooms), and operational ROI.
                   </p>
                 </div>
               </div>

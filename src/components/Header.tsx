@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { ZleeperLogo } from './ZleeperLogo';
 import { LanguageSelector } from './LanguageSelector';
 import { useLanguage } from '../context/LanguageContext';
+import { useSiteCopy } from '../i18n';
+import { fill } from '../home/copy';
 
 interface HeaderProps {
   onOpenTrialModal: () => void;
@@ -21,6 +23,7 @@ export const Header: React.FC<HeaderProps> = ({
   setActiveNav,
 }) => {
   const { t } = useLanguage();
+  const S = useSiteCopy();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -68,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'py-2' : 'py-3 sm:py-4'}`}>
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8">
-        <div className={`glass rounded-2xl h-14 sm:h-16 px-3.5 sm:px-6 flex items-center justify-between transition-all ${isScrolled ? 'shadow-xl bg-white/80' : 'shadow-[0_8px_32px_rgba(0,0,0,0.04)]'}`}>
+        <div className="bg-white rounded-2xl stk h-14 sm:h-16 px-3.5 sm:px-6 flex items-center justify-between transition-all">
           {/* Logo & Brand */}
           <a
             href="#hero"
@@ -76,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-2 sm:gap-3 group focus:outline-none"
           >
             <ZleeperLogo className="w-8 h-8 sm:w-9 sm:h-9 transition-transform group-hover:scale-105" />
-            <span className="font-headline-md text-[20px] sm:text-[24px] font-extrabold text-[#0f172a] tracking-tight">Zleeper</span>
+            <span className="font-display text-[21px] sm:text-[25px] font-extrabold text-ink tracking-tight">Zleeper</span>
           </a>
 
           {/* Desktop Navigation */}
@@ -124,7 +127,7 @@ export const Header: React.FC<HeaderProps> = ({
                 if (onOpenBlog) onOpenBlog();
               }}
             >
-              Blog & Insights
+              {S.header.blog}
             </a>
           </nav>
 
@@ -144,7 +147,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="header-signup-btn"
               onClick={onOpenSignUpModal || onOpenTrialModal}
-              className="hidden sm:inline-flex px-5 py-2.5 bg-[#0058bc] text-white rounded-xl text-label-md font-bold shadow-lg hover:scale-105 active:scale-95 transition-all glow-primary cursor-pointer items-center justify-center"
+              className="hidden sm:inline-flex px-5 py-2 bg-zmoon text-ink rounded-xl text-label-md font-extrabold stk-btn cursor-pointer items-center justify-center"
             >
               {t.nav.signUp || 'Sign Up'}
             </button>
@@ -153,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-2 text-[#0f172a] hover:text-[#0058bc] rounded-lg"
-              aria-label="Toggle menu"
+              aria-label={S.header.menu}
             >
               <span className="material-symbols-outlined text-[28px]">
                 {mobileMenuOpen ? 'close' : 'menu'}
@@ -164,7 +167,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-2 p-6 glass rounded-2xl shadow-2xl flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="lg:hidden mt-2 p-6 bg-white stk rounded-2xl flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-200">
             <a
               className="text-label-md font-bold text-[#414755] hover:text-[#0058bc] py-2 border-b border-gray-100"
               href="/connectivities"
@@ -209,13 +212,13 @@ export const Header: React.FC<HeaderProps> = ({
                 if (onOpenBlog) onOpenBlog();
               }}
             >
-              <span>Blog & Insights</span>
+              <span>{S.header.blog}</span>
               <span className="text-[10px] bg-[#0058bc]/10 px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wide">
-                2 Guides
+                {fill(S.header.guides, { n: 6 })}
               </span>
             </a>
             <div className="py-2 border-b border-gray-100 flex items-center justify-between">
-              <span className="text-label-md font-bold text-[#414755]">Language</span>
+              <span className="text-label-md font-bold text-[#414755]">{S.header.language}</span>
               <LanguageSelector isMobile={true} />
             </div>
             <div className="flex flex-col gap-2 pt-2">
@@ -235,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
                   if (onOpenSignUpModal) onOpenSignUpModal();
                   else onOpenTrialModal();
                 }}
-                className="w-full py-3 text-center text-label-md font-bold text-white bg-[#0058bc] rounded-xl glow-primary cursor-pointer"
+                className="w-full py-3 text-center text-label-md font-extrabold text-ink bg-zmoon rounded-xl stk-btn cursor-pointer"
               >
                 {t.nav.signUp || 'Sign Up'}
               </button>

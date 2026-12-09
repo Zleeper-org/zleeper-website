@@ -28,21 +28,15 @@ export interface MetaEventPayload {
 export const getMetaConfig = () => {
   try {
     const storedPixelId = localStorage.getItem('zleeper_meta_pixel_id');
-    const storedCapiToken = localStorage.getItem('zleeper_meta_capi_token');
-    const storedTestCode = localStorage.getItem('zleeper_meta_test_code');
     const storedEnabled = localStorage.getItem('zleeper_meta_enabled');
 
     return {
       pixelId: storedPixelId || (import.meta as any).env?.VITE_META_PIXEL_ID || '2044827603064083', // User configured Pixel ID
-      capiToken: storedCapiToken || '',
-      testEventCode: storedTestCode || '',
       enabled: storedEnabled !== 'false', // Enabled by default
     };
   } catch {
     return {
       pixelId: '2044827603064083',
-      capiToken: '',
-      testEventCode: '',
       enabled: true,
     };
   }
@@ -50,14 +44,10 @@ export const getMetaConfig = () => {
 
 export const saveMetaConfig = (config: {
   pixelId?: string;
-  capiToken?: string;
-  testEventCode?: string;
   enabled?: boolean;
 }) => {
   try {
     if (config.pixelId !== undefined) localStorage.setItem('zleeper_meta_pixel_id', config.pixelId);
-    if (config.capiToken !== undefined) localStorage.setItem('zleeper_meta_capi_token', config.capiToken);
-    if (config.testEventCode !== undefined) localStorage.setItem('zleeper_meta_test_code', config.testEventCode);
     if (config.enabled !== undefined) localStorage.setItem('zleeper_meta_enabled', String(config.enabled));
   } catch (e) {
     console.error('Failed to save Meta Ads configuration:', e);
@@ -141,9 +131,6 @@ export const trackMetaEvent = async (payload: MetaEventPayload) => {
         eventSourceUrl,
         userData: payload.userData,
         customData: payload.customData,
-        pixelId: config.pixelId,
-        capiToken: config.capiToken,
-        testEventCode: config.testEventCode,
       }),
     });
 

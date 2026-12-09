@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { ZleeperLogo } from './ZleeperLogo';
 import { trackPaymentSuccessEvent } from '../utils/metaPixel';
+import { useLocale } from '../i18n';
 
 interface PaymentSuccessPageProps {
   onBackToHome: () => void;
 }
 
 export const PaymentSuccessPage: React.FC<PaymentSuccessPageProps> = ({ onBackToHome }) => {
+  const locale = useLocale();
   const [paramsData, setParamsData] = useState<{
     property: string;
     propertyType: 'hotel' | 'villa';
@@ -70,7 +72,7 @@ export const PaymentSuccessPage: React.FC<PaymentSuccessPageProps> = ({ onBackTo
   const getTrialEndDate = () => {
     const d = new Date();
     d.setDate(d.getDate() + 14);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   const handleCopySupport = () => {
