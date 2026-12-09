@@ -278,6 +278,8 @@ export const site: SiteCopy = {
       phone: 'Vui lòng nhập số điện thoại hợp lệ.',
       email: 'Vui lòng nhập email hợp lệ.',
       emailMatch: 'Hai địa chỉ email chưa giống nhau.',
+      payment: 'Chưa mở được trang thanh toán. Vui lòng thử lại hoặc gửi email đến sales@zleeperglobal.com.',
+      cancelled: 'Thanh toán chưa hoàn tất. Vui lòng nhập lại thông tin để bắt đầu 14 ngày dùng thử miễn phí.',
     },
     ready: 'Tài khoản & gói đăng ký đã sẵn sàng 🎉',
     welcome: 'Chào mừng bạn đến với Zleeper, {name}!',
