@@ -278,6 +278,8 @@ export const site: SiteCopy = {
       phone: '正しい電話番号を入力してください。',
       email: '正しいメールアドレスを入力してください。',
       emailMatch: '2つのメールアドレスが一致しません。',
+      payment: 'お支払いページを開けませんでした。もう一度お試しいただくか、sales@zleeperglobal.com までご連絡ください。',
+      cancelled: 'お支払いが完了していません。もう一度情報をご入力いただき、14日間の無料トライアルを開始してください。',
     },
     ready: 'アカウントとプランの準備ができました 🎉',
     welcome: 'Zleeper へようこそ、{name} さん！',

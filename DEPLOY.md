@@ -78,7 +78,10 @@ Put these in `.env` next to `docker-compose.yaml` on the server. `.env.example` 
 
 **What breaks if something is missing:**
 - **No SMTP:** sign-up and demo requests are only written to the container log, not emailed. They are lost when the container is recreated.
-- **No Stripe keys:** checkout runs in **demo mode**. Sign-up skips payment and lands on the "Payment Setup Complete" page without creating a subscription.
+- **No Stripe keys (production):** sign-up shows "We couldn't open the payment page" and no trial starts. (Only local development without keys skips straight to the success page.)
+- **No `STRIPE_WEBHOOK_SECRET` (production):** Stripe webhook calls are rejected, so sales gets no "Trial started" / "Payment failed" emails.
+
+Stripe creates two products on the first checkout (`zleeper_hotel_plan`, `zleeper_villa_plan`); each subscription's monthly price is set per property from its room count.
 
 ---
 

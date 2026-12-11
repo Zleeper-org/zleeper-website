@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import path from "path";
 import crypto from "crypto";
@@ -18,6 +19,59 @@ function getStripe(): Stripe | null {
   }
   return stripeClient;
 }
+
+const isProduction = process.env.NODE_ENV === "production";
+
+// One Stripe product per plan, reused by every checkout so the dashboard stays tidy.
+const PLAN_PRODUCTS = {
+  hotel: { id: "zleeper_hotel_plan", name: "Zleeper Hotel / Resort Plan", description: "Channel manager & front office. $20/month for 1–4 rooms, +$5 per extra room." },
+  villa: { id: "zleeper_villa_plan", name: "Zleeper Villa Plan", description: "Channel manager & front office. $14/month for 1–2 units, +$7 per extra unit." },
+} as const;
+
+async function ensurePlanProduct(stripe: Stripe, plan: keyof typeof PLAN_PRODUCTS): Promise<string> {
+  const p = PLAN_PRODUCTS[plan];
+  try {
+    await stripe.products.retrieve(p.id);
+  } catch (err: any) {
+    if (err?.code !== "resource_missing") throw err;
+    await stripe.products.create({ id: p.id, name: p.name, description: p.description });
+    console.log(`[Stripe] Created product ${p.id}`);
+  }
+  return p.id;
+}
+
+// Sends a plain-text notice to sales@zleeperglobal.com when SMTP is set; otherwise logs it.
+async function notifySales(subject: string, body: string, replyTo?: string): Promise<boolean> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[Notify] ${subject}\n${body}`);
+    return false;
+  }
+  try {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port: Number(process.env.SMTP_PORT) || 587,
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || `"Zleeper Global" <${process.env.SMTP_USER}>`,
+      to: "sales@zleeperglobal.com",
+      replyTo,
+      subject,
+      text: body,
+    });
+    return true;
+  } catch (err: any) {
+    console.error("[Notify] Email failed:", err?.message || err);
+    return false;
+  }
+}
+
+// Shown in Bali / Indonesia Central time (WITA), where the team works.
+const fmtDate = (unix?: number | null) =>
+  unix
+    ? new Date(unix * 1000).toLocaleString("en-GB", { timeZone: "Asia/Makassar", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WITA"
+    : "—";
 
 // Helper for hashing user PII for Meta Conversions API (SHA-256)
 function hashUserData(data: string | undefined): string | undefined {
@@ -178,20 +232,17 @@ async function startServer() {
 
       // Calculate monthly subscription total based on property type
       let monthlyTotal: number;
-      let planDisplayName: string;
       let planDescription: string;
 
       if (isVilla) {
         // Villa: 1-2 rooms: $14/month. Extra rooms after 2: +$7/room/month
         monthlyTotal = roomCount <= 2 ? 14 : 14 + (roomCount - 2) * 7;
-        planDisplayName = `Zleeper OS Villa Plan - ${propertyName || "Villa"} (${roomCount} ${roomCount === 1 ? 'Room' : 'Rooms'})`;
         planDescription = roomCount <= 2
           ? `Villa Base Plan (1–2 Rooms): $14.00/month with 14-day free trial ($0.00 today).`
           : `Villa Plan (${roomCount} Rooms): $14 base (1–2 rms) + $${(roomCount - 2) * 7} for extra rooms = $${monthlyTotal}.00/month with 14-day free trial.`;
       } else {
         // Hotel: 1-4 rooms: $20/month. Extra rooms after 4: +$5/room/month
         monthlyTotal = roomCount <= 4 ? 20 : 20 + (roomCount - 4) * 5;
-        planDisplayName = `Zleeper OS Hotel Plan - ${propertyName || "Hotel"} (${roomCount} ${roomCount === 1 ? 'Room' : 'Rooms'})`;
         planDescription = roomCount <= 4
           ? `Hotel Base Plan (1–4 Rooms): $20.00/month with 14-day free trial ($0.00 today).`
           : `Hotel Plan (${roomCount} Rooms): $20 base (1–4 rms) + $${(roomCount - 4) * 5} for extra rooms = $${monthlyTotal}.00/month with 14-day free trial.`;
@@ -210,8 +261,19 @@ async function startServer() {
 
       const cleanOrigin = origin.replace(/\/$/, "");
 
+      if (!stripe && isProduction) {
+        console.error("[Stripe] STRIPE_SECRET_KEY is missing in production; refusing to fake a checkout.");
+        res.status(503).json({ error: "Payment is not available right now." });
+        return;
+      }
+
+      if (stripe && !email) {
+        res.status(400).json({ error: "Email is required" });
+        return;
+      }
+
       if (!stripe) {
-        // Stripe secret key is not set in environment
+        // Local development without Stripe keys: skip straight to the success page.
         console.warn("[Stripe] STRIPE_SECRET_KEY is not defined. Simulating checkout flow.");
         res.json({
           success: true,
@@ -230,11 +292,12 @@ async function startServer() {
         return;
       }
 
-      // Create live Stripe Checkout session with 14 days free trial
+      const productId = await ensurePlanProduct(stripe, isVilla ? "villa" : "hotel");
+
+      // Create Stripe Checkout session with a 14-day free trial
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
-        payment_method_types: ["card"],
-        customer_email: email || undefined,
+        customer_email: email,
         billing_address_collection: "auto",
         allow_promotion_codes: true,
         line_items: [
@@ -245,10 +308,7 @@ async function startServer() {
               recurring: {
                 interval: "month",
               },
-              product_data: {
-                name: planDisplayName,
-                description: planDescription,
-              },
+              product: productId,
             },
             quantity: 1,
           },
@@ -278,9 +338,10 @@ async function startServer() {
         success_url: `${cleanOrigin}/payment-success?session_id={CHECKOUT_SESSION_ID}&property=${encodeURIComponent(
           propertyName || "Property"
         )}&property_type=${isVilla ? 'villa' : 'hotel'}&rooms=${roomCount}&monthly_total=${monthlyTotal}`,
-        cancel_url: `${cleanOrigin}/?payment=cancelled&property=${encodeURIComponent(
-          propertyName || "Property"
-        )}&property_type=${isVilla ? 'villa' : 'hotel'}`,
+        cancel_url: `${cleanOrigin}/sign-up?payment=cancelled&type=${isVilla ? 'villa' : 'hotel'}`,
+        custom_text: {
+          submit: { message: planDescription },
+        },
       });
 
       console.log(`[Stripe] Checkout Session created: ${session.id} for ${propertyName} (${isVilla ? 'Villa' : 'Hotel'}, ${roomCount} rooms, $${monthlyTotal}/mo, 14-day trial)`);
@@ -296,9 +357,7 @@ async function startServer() {
       });
     } catch (err: any) {
       console.error("[Stripe] Error creating checkout session:", err);
-      res.status(500).json({
-        error: err?.message || "Failed to create Stripe checkout session",
-      });
+      res.status(500).json({ error: "Failed to create checkout session" });
     }
   });
 
@@ -311,9 +370,14 @@ async function startServer() {
     let event: Stripe.Event;
 
     try {
-      if (webhookSecret && sig && stripe) {
+      if (webhookSecret && stripe) {
         // Verify genuine signature from Stripe using raw body buffer
+        if (!sig) throw new Error("Missing stripe-signature header");
         event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+      } else if (isProduction) {
+        console.error("[Stripe Webhook] STRIPE_WEBHOOK_SECRET is not set; rejecting unsigned event.");
+        res.status(400).send("Webhook secret not configured");
+        return;
       } else {
         // Fallback if webhook secret is not set yet or parsing in dev mode
         const parsed = typeof req.body === "string" || Buffer.isBuffer(req.body)
@@ -335,6 +399,31 @@ async function startServer() {
         case "checkout.session.completed": {
           const session = event.data.object as Stripe.Checkout.Session;
           console.log(`[Stripe Webhook] Checkout completed for session ${session.id}. Customer: ${session.customer_email}`);
+          const m = session.metadata || {};
+          let trialEnd = "—";
+          if (stripe && typeof session.subscription === "string") {
+            const sub = await stripe.subscriptions.retrieve(session.subscription);
+            trialEnd = fmtDate(sub.trial_end);
+          }
+          await notifySales(
+            `[Trial started] ${m.propertyName || "New property"} (${m.roomCount || "?"} ${m.propertyType === "villa" ? "units" : "rooms"}, $${m.monthlyTotal || "?"}/mo)`,
+            [
+              "A customer finished Stripe Checkout. Their 14-day free trial has started.",
+              "Please send their CRS login details within 24 business hours.",
+              "",
+              `Property: ${m.propertyName || "—"}`,
+              `Type: ${m.propertyType || "—"}`,
+              `Rooms / units: ${m.roomCount || "—"}`,
+              `Monthly after trial: $${m.monthlyTotal || "—"} USD`,
+              `Trial ends: ${trialEnd}`,
+              `Customer email: ${session.customer_details?.email || session.customer_email || "—"}`,
+              `Customer name: ${session.customer_details?.name || "—"}`,
+              "",
+              `Stripe customer: ${session.customer || "—"}`,
+              `Stripe subscription: ${session.subscription || "—"}`,
+            ].join("\n"),
+            session.customer_details?.email || session.customer_email || undefined,
+          );
           break;
         }
 
@@ -347,6 +436,11 @@ async function startServer() {
         case "customer.subscription.trial_will_end": {
           const sub = event.data.object as Stripe.Subscription;
           console.log(`[Stripe Webhook] Trial ending soon for subscription: ${sub.id}`);
+          await notifySales(
+            `[Trial ends ${fmtDate(sub.trial_end)}] ${sub.metadata?.propertyName || sub.id}`,
+            `The free trial for ${sub.metadata?.propertyName || "a property"} ends on ${fmtDate(sub.trial_end)}; the first charge runs then.\nContact: ${sub.metadata?.contactEmail || "—"}\nStripe subscription: ${sub.id}`,
+            sub.metadata?.contactEmail || undefined,
+          );
           break;
         }
 
@@ -359,6 +453,11 @@ async function startServer() {
         case "invoice.payment_failed": {
           const invoice = event.data.object as Stripe.Invoice;
           console.warn(`[Stripe Webhook] Invoice payment failed: ${invoice.id}`);
+          await notifySales(
+            `[Payment failed] ${invoice.customer_email || invoice.id}`,
+            `A subscription payment failed. Stripe retries automatically; consider contacting the customer.\nCustomer email: ${invoice.customer_email || "—"}\nAmount due: $${(invoice.amount_due / 100).toFixed(2)}\nInvoice: ${invoice.hosted_invoice_url || invoice.id}`,
+            invoice.customer_email || undefined,
+          );
           break;
         }
 
@@ -372,6 +471,26 @@ async function startServer() {
       res.status(500).json({ error: "Failed to process webhook event" });
     }
   };
+
+  // Confirms a finished checkout for the success page (only non-sensitive fields).
+  app.get("/api/stripe/session/:id", async (req, res) => {
+    const stripe = getStripe();
+    if (!stripe || !/^cs_[A-Za-z0-9_]+$/.test(req.params.id)) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    try {
+      const session = await stripe.checkout.sessions.retrieve(req.params.id, { expand: ["subscription"] });
+      const sub = session.subscription as Stripe.Subscription | null;
+      res.json({
+        complete: session.status === "complete",
+        trialEnd: sub?.trial_end ?? null,
+        subscriptionStatus: sub?.status ?? null,
+      });
+    } catch {
+      res.status(404).json({ error: "Not found" });
+    }
+  });
 
   app.post("/api/stripe", handleStripeWebhook);
   app.post("/api/stripe/webhook", handleStripeWebhook);

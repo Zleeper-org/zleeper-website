@@ -146,6 +146,8 @@ export const site = {
       phone: 'Please provide a valid Phone Number.',
       email: 'Please enter a valid Email Address.',
       emailMatch: 'Email Address and Re-entered Email Address do not match.',
+      payment: 'We couldn\'t open the payment page. Please try again, or email sales@zleeperglobal.com.',
+      cancelled: 'Payment wasn\'t completed. Fill in your details again to start your 14-day free trial.',
     },
     ready: 'Account & Subscription Ready 🎉',
     welcome: 'Welcome to Zleeper, {name}!',

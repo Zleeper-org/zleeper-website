@@ -26,6 +26,8 @@ export const PaymentSuccessPage: React.FC<PaymentSuccessPageProps> = ({ onBackTo
   });
 
   const [copiedEmail, setCopiedEmail] = useState(false);
+  // Real first billing date from Stripe, when we came back from Checkout.
+  const [stripeTrialEnd, setStripeTrialEnd] = useState<number | null>(null);
 
   useEffect(() => {
     // 1. Update Document Title for SEO and Browser Tab
@@ -66,13 +68,20 @@ export const PaymentSuccessPage: React.FC<PaymentSuccessPageProps> = ({ onBackTo
       sessionId,
     });
 
+    if (sessionId) {
+      fetch(`/api/stripe/session/${encodeURIComponent(sessionId)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d?.trialEnd) setStripeTrialEnd(d.trialEnd); })
+        .catch(() => {});
+    }
+
     // Scroll to top
     window.scrollTo(0, 0);
   }, []);
 
   const getTrialEndDate = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 14);
+    const d = stripeTrialEnd ? new Date(stripeTrialEnd * 1000) : new Date();
+    if (!stripeTrialEnd) d.setDate(d.getDate() + 14);
     return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
