@@ -16,7 +16,7 @@ const en = {
     s3: 'One calendar',
     s4: 'keeps them in sync.',
     sub: 'Zleeper connects your property to Booking.com, Agoda, Airbnb, Expedia, Traveloka and hundreds more. A reservation lands on one channel, and every other channel updates in seconds.',
-    trial: 'Start 14-day free trial',
+    trial: 'Get started free',
     demo: 'See a live demo',
     noCard: 'No credit card needed · Set up in under 10 minutes',
     hubTitle: 'Zleeper calendar',
@@ -134,7 +134,7 @@ const en = {
         perks: ['Multi-property view', 'User roles', 'Group-wide reports'],
       },
     ],
-    cta: 'Start free trial',
+    cta: 'Get started free',
   },
 };
 
@@ -148,7 +148,7 @@ const id: HomeCopy = {
     s3: 'Satu kalender',
     s4: 'bikin semuanya sinkron.',
     sub: 'Zleeper menghubungkan properti Anda ke Booking.com, Agoda, Airbnb, Expedia, Traveloka dan ratusan channel lainnya. Reservasi masuk di satu channel, semua channel lain langsung ter-update dalam hitungan detik.',
-    trial: 'Coba gratis 14 hari',
+    trial: 'Mulai gratis',
     demo: 'Lihat demo langsung',
     noCard: 'Tanpa kartu kredit · Siap dalam 10 menit',
     hubTitle: 'Kalender Zleeper',
@@ -266,7 +266,7 @@ const id: HomeCopy = {
         perks: ['Tampilan multi-properti', 'Hak akses pengguna', 'Laporan seluruh grup'],
       },
     ],
-    cta: 'Mulai coba gratis',
+    cta: 'Mulai gratis',
   },
 };
 

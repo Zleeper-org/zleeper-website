@@ -32,14 +32,16 @@ Deploy it the same way as the CRS: one container on the CRS host, reverse-proxie
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Health check → `{"status":"ok"}` |
-| POST | `/api/send-inquiry` | Sign-up and demo forms → email to **sales@zleeperglobal.com** via SMTP |
+| POST | `/api/send-inquiry` | Demo form → email to **sales@zleeperglobal.com** via SMTP (5 per IP per 15 min) |
 | GET | `/api/stripe/config` | Tells the browser whether Stripe is configured |
-| POST | `/api/stripe/create-checkout-session` | Stripe Checkout (subscription, 14-day trial) |
+| POST | `/api/signup/send-code` | Free sign-up step 1: emails a 6-digit verification code |
+| POST | `/api/signup/verify-code` | Step 2: checks the code |
+| POST | `/api/signup` | Step 3: creates the CRS account via the backend's `POST /user/sign-up` (see `docs/backend-signup-api.md`), emails the customer and sales |
 | POST | `/api/stripe/webhook` (also `/api/stripe`) | Stripe webhook; verifies signature with raw body |
-| POST | `/api/meta-capi` | Meta Conversions API events |
+| POST | `/api/meta-capi` | Meta Conversions API: only the site's own events (Lead, DemoFormSubmitted, CompleteRegistration, PageView, ViewContent, Contact) |
 
 - **Commands:** `npm ci`, `npm run build`, `npm start` (needs `NODE_ENV=production`).
-- **Pricing used by checkout:** Hotel/Resort $20/mo for 1–4 rooms + $5 per extra room; Villa $14/mo for 1–2 units + $7 per extra unit. Charged in USD after the 14-day trial.
+- **Pricing shown on the site:** Hotel/Resort $20/mo for 1–4 rooms + $5 per extra room; Villa $14/mo for 1–2 units + $7 per extra unit. Sign-up is free; billing starts when a customer connects a property (CRS, later).
 
 > Stripe and Meta tracking will be reworked later. Deploy them as they are for now.
 
@@ -67,9 +69,11 @@ Put these in `.env` next to `docker-compose.yaml` on the server. `.env.example` 
 | `SMTP_USER` | yes | Mailbox that sends the emails |
 | `SMTP_PASS` | yes | For Gmail: an **App Password**, not the account password |
 | `SMTP_FROM` | no | e.g. `"Zleeper Global <sales@zleeperglobal.com>"` |
-| `STRIPE_SECRET_KEY` | yes* | `sk_live_…` |
-| `STRIPE_PUBLISHABLE_KEY` | yes* | `pk_live_…` |
-| `STRIPE_WEBHOOK_SECRET` | yes* | `whsec_…` from the webhook created in section 8 |
+| `CRS_API_URL` | yes | CRS backend base URL, e.g. `https://<backend-host>/zleeper_api`. Needed for sign-up. |
+| `CRS_SIGNUP_KEY` | yes | Shared secret for the backend's sign-up endpoint (see `docs/backend-signup-api.md`). |
+| `STRIPE_SECRET_KEY` | later | `sk_live_…` (not used by sign-up any more; kept for billing later) |
+| `STRIPE_PUBLISHABLE_KEY` | later | `pk_live_…` |
+| `STRIPE_WEBHOOK_SECRET` | later | `whsec_…` from the webhook created in section 8 |
 | `META_PIXEL_ID` | no | Defaults to `2044827603064083` |
 | `META_CAPI_ACCESS_TOKEN` | no | Without it, server-side Meta events are skipped |
 | `META_TEST_EVENT_CODE` | no | Only while testing in Meta Events Manager |
@@ -77,11 +81,9 @@ Put these in `.env` next to `docker-compose.yaml` on the server. `.env.example` 
 `PORT` (3000) and `NODE_ENV` (production) are set in the image.
 
 **What breaks if something is missing:**
-- **No SMTP:** sign-up and demo requests are only written to the container log, not emailed. They are lost when the container is recreated.
-- **No Stripe keys (production):** sign-up shows "We couldn't open the payment page" and no trial starts. (Only local development without keys skips straight to the success page.)
-- **No `STRIPE_WEBHOOK_SECRET` (production):** Stripe webhook calls are rejected, so sales gets no "Trial started" / "Payment failed" emails.
-
-Stripe creates two products on the first checkout (`zleeper_hotel_plan`, `zleeper_villa_plan`); each subscription's monthly price is set per property from its room count.
+- **No `CRS_API_URL` (production):** sign-up shows "We couldn't create your account" and no account is created. (Local development without it skips the backend call.)
+- **No SMTP (production):** sign-up can't send verification codes and the demo form can't reach sales, so both show a polite error instead of pretending.
+- **No `STRIPE_WEBHOOK_SECRET` (production):** Stripe webhook calls are rejected. Sign-up no longer uses Stripe.
 
 ---
 
@@ -144,6 +146,30 @@ server {
 }
 ```
 
+**Real visitor IPs (required for the sign-up and demo rate limits).** The site sits behind Cloudflare, so nginx sees Cloudflare's IPs. Restore the visitor's IP in the `http` block (or this server block), or every visitor shares one limit:
+
+```nginx
+# https://www.cloudflare.com/ips/ — keep this list current
+set_real_ip_from 173.245.48.0/20;
+set_real_ip_from 103.21.244.0/22;
+set_real_ip_from 103.22.200.0/22;
+set_real_ip_from 103.31.4.0/22;
+set_real_ip_from 141.101.64.0/18;
+set_real_ip_from 108.162.192.0/18;
+set_real_ip_from 190.93.240.0/20;
+set_real_ip_from 188.114.96.0/20;
+set_real_ip_from 197.234.240.0/22;
+set_real_ip_from 198.41.128.0/17;
+set_real_ip_from 162.158.0.0/15;
+set_real_ip_from 104.16.0.0/13;
+set_real_ip_from 104.24.0.0/14;
+set_real_ip_from 172.64.0.0/13;
+set_real_ip_from 131.0.72.0/22;
+real_ip_header CF-Connecting-IP;
+```
+
+The website trusts `X-Forwarded-For` only from private-network addresses (nginx reaching the container through Docker), so visitors can't fake it.
+
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
 curl -s -H "Host: zleeperglobal.com" http://127.0.0.1/api/health
@@ -186,9 +212,9 @@ Keep MX / TXT (email, SPF, DKIM) records **unchanged**: sales@zleeperglobal.com 
 - [ ] Deep links load directly (no 404): `/blog`, `/blog/what-is-a-hotel-channel-manager`, `/privacy-policy`, `/sign-up`.
 - [ ] Language switcher changes the home page, blog and privacy page (e.g. to Bahasa Indonesia and back).
 - [ ] The demo request form sends an email to sales@zleeperglobal.com.
-- [ ] Sign-up with a test property: email arrives, then Stripe Checkout opens with the right price (e.g. hotel, 6 rooms = $30/mo).
-- [ ] After checkout, the browser returns to `https://zleeperglobal.com/payment-success…`.
-- [ ] Stripe Dashboard shows the webhook deliveries as `200`.
+- [ ] Sign up with a new email: the 6-digit code arrives, then after the password step the "You're all set" screen shows; the welcome email and the sales notice arrive.
+- [ ] Log in at https://crs.zleeperglobal.com/login with that email and password.
+- [ ] Sign up again with the same email: the form says the account already exists.
 - [ ] `https://zleeperglobal.com/server.cjs` does **not** download a file (it should show the normal site page).
 
 ---
@@ -208,5 +234,5 @@ Keep MX / TXT (email, SPF, DKIM) records **unchanged**: sales@zleeperglobal.com 
 ## 11. Known notes
 
 - The repo still contains `vite` as a runtime dependency because `server.ts` imports it for dev mode. It is only *used* when `NODE_ENV` is not `production`.
-- The browser loads Google Fonts, Material Symbols and the Meta pixel from their CDNs. No other third-party calls.
-- Nothing is stored server-side: no database, no volumes. The container can be recreated at any time.
+- The browser loads Google Fonts, Material Symbols and the Meta pixel from their CDNs, and calls `ipapi.co` once (2 s timeout) to guess the visitor's language on the first visit.
+- Nothing is stored on disk: no database, no volumes. Sign-up codes and rate limits live in memory, so run **exactly one** container; a restart only means customers mid-sign-up click "Resend code".

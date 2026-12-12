@@ -557,7 +557,7 @@ export const BlogHub: React.FC<BlogHubProps> = ({
               Ready to Simplify Your Hotel Distribution?
             </h3>
             <p className="text-blue-100 text-xs sm:text-sm leading-relaxed">
-              Connect to 300+ OTAs, eliminate overbookings, and automate your front desk operations with Zleeper. Hotels & resorts from $20/month (1–4 rooms, +$5 per extra room), villas from $14/month (1–2 rooms, +$7 per extra room), with a 14-day free trial.
+              Connect to 300+ OTAs, eliminate overbookings, and automate your front desk operations with Zleeper. Hotels & resorts from $20/month (1–4 rooms, +$5 per extra room), villas from $14/month (1–2 rooms, +$7 per extra room), and it’s free to start.
             </p>
           </div>
 
@@ -566,7 +566,7 @@ export const BlogHub: React.FC<BlogHubProps> = ({
               onClick={onOpenSignUp}
               className="w-full sm:w-auto px-6 py-3.5 bg-white text-[#0058bc] hover:bg-blue-50 text-sm font-extrabold rounded-xl shadow-lg transition-all text-center cursor-pointer"
             >
-              Start 14-Day Free Trial
+              Get Started Free
             </button>
             <button
               onClick={onOpenDemo}
