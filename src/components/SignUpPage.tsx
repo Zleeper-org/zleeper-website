@@ -112,7 +112,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel, 
   const locale = useLocale();
 
   // Form states
-  const [propertyType, setPropertyType] = useState<'hotel' | 'villa'>(initialPropertyType || 'hotel');
+  // Back from a cancelled Stripe Checkout: keep the plan type and explain what happened.
+  const returnParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const cancelledPayment = returnParams?.get('payment') === 'cancelled';
+  const returnType = returnParams?.get('type') === 'villa' ? 'villa' : returnParams?.get('type') === 'hotel' ? 'hotel' : undefined;
+  const [propertyType, setPropertyType] = useState<'hotel' | 'villa'>(returnType || initialPropertyType || 'hotel');
   const [propertyName, setPropertyName] = useState('');
   const [rooms, setRooms] = useState<number>(4);
   const [propertyAddress, setPropertyAddress] = useState('');
@@ -128,7 +132,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel, 
   // UI / submission states
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState(cancelledPayment ? L.errors.cancelled : '');
   const errorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (errorMessage) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -359,11 +363,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel, 
         isDemo: Boolean(stripeData.demoMode),
       });
 
-      // Go straight to payment: Stripe Checkout, or the success page when Stripe isn't set up.
-      const nextUrl =
-        stripeData.url ||
-        stripeData.simulationUrl ||
-        `/payment-success?property=${encodeURIComponent(propertyName.trim())}&property_type=${propertyType}&rooms=${roomCount}&monthly_total=${monthlyTotal}`;
+      // Go straight to payment: Stripe Checkout, or (local dev without keys) the success page.
+      const nextUrl: string | undefined = stripeData.url || stripeData.simulationUrl;
+      if (!stripeRes.ok || !nextUrl) {
+        throw new Error(stripeData.error || 'Checkout could not be created');
+      }
       setStripeCheckoutUrl(nextUrl);
       setIsRedirectingToStripe(true);
       window.location.href = nextUrl;
@@ -378,8 +382,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel, 
         trialDays: 14,
         isDemo: true,
       });
-      window.location.href = `/payment-success?property=${encodeURIComponent(propertyName.trim())}&property_type=${propertyType}&rooms=${roomCount}&monthly_total=${monthlyTotal}`;
-      return;
+      // Never show the success page when payment could not start.
+      setErrorMessage(L.errors.payment);
+      setIsSubmitting(false);
     }
     // No finally: the page is navigating away, so the button keeps its loading state.
   };

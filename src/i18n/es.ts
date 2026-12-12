@@ -278,6 +278,8 @@ export const site: SiteCopy = {
       phone: 'Indique un número de teléfono válido.',
       email: 'Indique un correo electrónico válido.',
       emailMatch: 'Los dos correos no coinciden.',
+      payment: 'No pudimos abrir la página de pago. Inténtelo de nuevo o escriba a sales@zleeperglobal.com.',
+      cancelled: 'El pago no se completó. Vuelva a ingresar sus datos para iniciar su prueba gratuita de 14 días.',
     },
     ready: 'Cuenta y suscripción listas 🎉',
     welcome: '¡Bienvenido a Zleeper, {name}!',

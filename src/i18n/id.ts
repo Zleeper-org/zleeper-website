@@ -147,6 +147,8 @@ export const site: SiteCopy = {
       phone: 'Mohon isi nomor telepon yang valid.',
       email: 'Mohon isi alamat email yang valid.',
       emailMatch: 'Kedua alamat email belum sama.',
+      payment: 'Halaman pembayaran belum bisa dibuka. Silakan coba lagi, atau email ke sales@zleeperglobal.com.',
+      cancelled: 'Pembayaran belum selesai. Silakan isi data Anda lagi untuk memulai masa coba gratis 14 hari.',
     },
     ready: 'Akun & langganan siap 🎉',
     welcome: 'Selamat datang di Zleeper, {name}!',
