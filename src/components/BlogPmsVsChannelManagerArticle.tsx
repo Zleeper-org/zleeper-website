@@ -960,7 +960,7 @@ export const BlogPmsVsChannelManagerArticle: React.FC<BlogPmsVsChannelManagerArt
               Ready to Connect Your PMS and Channel Distribution?
             </h3>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Experience the power of an integrated Hotel PMS and 2-Way Channel Manager. Try Zleeper free for 14 days with zero risk and local onboarding support.
+              Experience the power of an integrated Hotel PMS and 2-Way Channel Manager. Start free with zero risk and local onboarding support.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -968,7 +968,7 @@ export const BlogPmsVsChannelManagerArticle: React.FC<BlogPmsVsChannelManagerArt
                 onClick={onOpenSignUp}
                 className="w-full sm:w-auto px-8 py-3.5 bg-[#00d2ff] hover:bg-[#33ddff] text-slate-950 font-black text-sm rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
               >
-                <span>Start 14-Day Free Trial</span>
+                <span>Get Started Free</span>
                 <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
 

@@ -22,28 +22,10 @@ function getStripe(): Stripe | null {
 
 const isProduction = process.env.NODE_ENV === "production";
 
-// One Stripe product per plan, reused by every checkout so the dashboard stays tidy.
-const PLAN_PRODUCTS = {
-  hotel: { id: "zleeper_hotel_plan", name: "Zleeper Hotel / Resort Plan", description: "Channel manager & front office. $20/month for 1–4 rooms, +$5 per extra room." },
-  villa: { id: "zleeper_villa_plan", name: "Zleeper Villa Plan", description: "Channel manager & front office. $14/month for 1–2 units, +$7 per extra unit." },
-} as const;
-
-async function ensurePlanProduct(stripe: Stripe, plan: keyof typeof PLAN_PRODUCTS): Promise<string> {
-  const p = PLAN_PRODUCTS[plan];
-  try {
-    await stripe.products.retrieve(p.id);
-  } catch (err: any) {
-    if (err?.code !== "resource_missing") throw err;
-    await stripe.products.create({ id: p.id, name: p.name, description: p.description });
-    console.log(`[Stripe] Created product ${p.id}`);
-  }
-  return p.id;
-}
-
-// Sends a plain-text notice to sales@zleeperglobal.com when SMTP is set; otherwise logs it.
-async function notifySales(subject: string, body: string, replyTo?: string): Promise<boolean> {
+// Sends a plain-text email when SMTP is set; otherwise logs it (never logs passwords).
+async function sendEmail(to: string, subject: string, body: string, replyTo?: string): Promise<boolean> {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.log(`[Notify] ${subject}\n${body}`);
+    console.log(`[Email to ${to}] ${subject}\n${body}`);
     return false;
   }
   try {
@@ -55,16 +37,130 @@ async function notifySales(subject: string, body: string, replyTo?: string): Pro
     });
     await transporter.sendMail({
       from: process.env.SMTP_FROM || `"Zleeper Global" <${process.env.SMTP_USER}>`,
-      to: "sales@zleeperglobal.com",
+      to,
       replyTo,
       subject,
       text: body,
     });
     return true;
   } catch (err: any) {
-    console.error("[Notify] Email failed:", err?.message || err);
+    console.error(`[Email to ${to}] failed:`, err?.message || err);
     return false;
   }
+}
+
+const notifySales = (subject: string, body: string, replyTo?: string) =>
+  sendEmail("sales@zleeperglobal.com", subject, body, replyTo);
+
+const CRS_URL = "https://crs.zleeperglobal.com";
+
+/** At least 8 characters, with at least one letter and one number (same rule as the form). */
+const isPasswordStrong = (pw: unknown) =>
+  typeof pw === "string" && pw.length >= 8 && pw.length <= 128 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
+
+// ───────── Free sign-up: email code → password → account ─────────
+// Kept in memory: the website runs as one container, and codes only live for minutes.
+const CODE_TTL = 10 * 60_000; // a code is valid for 10 minutes
+const TOKEN_TTL = 30 * 60_000; // after verifying, 30 minutes to choose a password
+const RESEND_AFTER = 60_000; // one code per email per minute
+const MAX_CODE_TRIES = 5;
+
+const signupCodes = new Map<string, { hash: string; expires: number; sentAt: number; tries: number }>();
+const signupTokens = new Map<string, { email: string; expires: number }>();
+const hits = new Map<string, number[]>();
+
+/** True when `key` was used more than `limit` times in the last `windowMs`. */
+function overLimit(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
+  recent.push(now);
+  hits.set(key, recent);
+  return recent.length > limit;
+}
+
+function pruneSignupState() {
+  const now = Date.now();
+  for (const [k, v] of signupCodes) if (v.expires < now) signupCodes.delete(k);
+  for (const [k, v] of signupTokens) if (v.expires < now) signupTokens.delete(k);
+  for (const [k, v] of hits) if (!v.some((t) => now - t < 60 * 60_000)) hits.delete(k);
+}
+
+const hashCode = (email: string, code: string) =>
+  crypto.createHash("sha256").update(`${email}:${code}`).digest("hex");
+
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254;
+const clientIp = (req: express.Request) => String(req.headers["cf-connecting-ip"] || req.ip || "unknown");
+const pickLang = (v: unknown) => (v === "id" ? "id" : "en");
+
+function codeEmail(lang: "id" | "en", code: string) {
+  return lang === "id"
+    ? {
+        subject: `${code} adalah kode verifikasi Zleeper Anda`,
+        body: [
+          "Halo,",
+          "",
+          `Kode verifikasi Zleeper Anda: ${code}`,
+          "",
+          "Masukkan kode ini di halaman pendaftaran. Kode berlaku selama 10 menit.",
+          "Jika Anda tidak mendaftar di Zleeper, abaikan saja email ini.",
+          "",
+          "Tim Zleeper",
+        ].join("\n"),
+      }
+    : {
+        subject: `${code} is your Zleeper verification code`,
+        body: [
+          "Hi,",
+          "",
+          `Your Zleeper verification code: ${code}`,
+          "",
+          "Enter it on the sign-up page. It's valid for 10 minutes.",
+          "If you didn't sign up for Zleeper, you can ignore this email.",
+          "",
+          "The Zleeper Team",
+        ].join("\n"),
+      };
+}
+
+function welcomeEmail(lang: "id" | "en", email: string) {
+  return lang === "id"
+    ? {
+        subject: "Akun Zleeper Anda sudah siap",
+        body: [
+          "Halo,",
+          "",
+          "Akun Zleeper Anda sudah siap. Anda bisa langsung masuk:",
+          "",
+          `Halaman login: ${CRS_URL}/login`,
+          `Email: ${email}`,
+          "Kata sandi: yang Anda buat saat mendaftar",
+          "",
+          `Lupa kata sandi? Atur ulang di ${CRS_URL}/forgot-password`,
+          "",
+          "Ada pertanyaan? Balas email ini atau hubungi sales@zleeperglobal.com. Kami siap membantu setup Anda, gratis.",
+          "",
+          "Salam,",
+          "Tim Zleeper",
+        ].join("\n"),
+      }
+    : {
+        subject: "Your Zleeper account is ready",
+        body: [
+          "Hi,",
+          "",
+          "Your Zleeper account is ready. You can log in now:",
+          "",
+          `Login page: ${CRS_URL}/login`,
+          `Email: ${email}`,
+          "Password: the one you created when you signed up",
+          "",
+          `Forgot your password? Reset it at ${CRS_URL}/forgot-password`,
+          "",
+          "Questions? Reply to this email or contact sales@zleeperglobal.com. We'll help you set up, free of charge.",
+          "",
+          "The Zleeper Team",
+        ].join("\n"),
+      };
 }
 
 // Shown in Bali / Indonesia Central time (WITA), where the team works.
@@ -84,6 +180,8 @@ function hashUserData(data: string | undefined): string | undefined {
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
+  // Behind nginx on the same host: use the client IP it forwards (for the sign-up rate limit).
+  app.set("trust proxy", "loopback");
 
   // Use raw body for Stripe webhook signature verification at /api/stripe and /api/stripe/webhook
   app.use((req, res, next) => {
@@ -208,159 +306,6 @@ async function startServer() {
     });
   });
 
-  // Stripe Checkout Session Creation ($20/mo min for 1-4 hotel rooms + $5/rm, $14/mo min for 1-2 villa rooms + $7/rm)
-  app.post("/api/stripe/create-checkout-session", async (req, res) => {
-    try {
-      const {
-        propertyName,
-        propertyType = 'hotel',
-        rooms,
-        propertyAddress,
-        firstName,
-        lastName,
-        name,
-        email,
-        phone,
-        country,
-        currency = 'USD',
-        returnUrl,
-      } = req.body;
-
-      const isVilla = String(propertyType).toLowerCase() === 'villa';
-      const parsedRooms = Number(rooms);
-      const roomCount = Math.max(1, isNaN(parsedRooms) ? (isVilla ? 2 : 4) : Math.floor(parsedRooms));
-
-      // Calculate monthly subscription total based on property type
-      let monthlyTotal: number;
-      let planDescription: string;
-
-      if (isVilla) {
-        // Villa: 1-2 rooms: $14/month. Extra rooms after 2: +$7/room/month
-        monthlyTotal = roomCount <= 2 ? 14 : 14 + (roomCount - 2) * 7;
-        planDescription = roomCount <= 2
-          ? `Villa Base Plan (1–2 Rooms): $14.00/month with 14-day free trial ($0.00 today).`
-          : `Villa Plan (${roomCount} Rooms): $14 base (1–2 rms) + $${(roomCount - 2) * 7} for extra rooms = $${monthlyTotal}.00/month with 14-day free trial.`;
-      } else {
-        // Hotel: 1-4 rooms: $20/month. Extra rooms after 4: +$5/room/month
-        monthlyTotal = roomCount <= 4 ? 20 : 20 + (roomCount - 4) * 5;
-        planDescription = roomCount <= 4
-          ? `Hotel Base Plan (1–4 Rooms): $20.00/month with 14-day free trial ($0.00 today).`
-          : `Hotel Plan (${roomCount} Rooms): $20 base (1–4 rms) + $${(roomCount - 4) * 5} for extra rooms = $${monthlyTotal}.00/month with 14-day free trial.`;
-      }
-
-      const stripe = getStripe();
-
-      // Determine client origin for redirect URLs
-      // APP_URL wins when set, so a request can't send paying guests to another site.
-      const origin =
-        process.env.APP_URL ||
-        returnUrl ||
-        req.headers.origin ||
-        req.headers.referer ||
-        "http://localhost:3000";
-
-      const cleanOrigin = origin.replace(/\/$/, "");
-
-      if (!stripe && isProduction) {
-        console.error("[Stripe] STRIPE_SECRET_KEY is missing in production; refusing to fake a checkout.");
-        res.status(503).json({ error: "Payment is not available right now." });
-        return;
-      }
-
-      if (stripe && !email) {
-        res.status(400).json({ error: "Email is required" });
-        return;
-      }
-
-      if (!stripe) {
-        // Local development without Stripe keys: skip straight to the success page.
-        console.warn("[Stripe] STRIPE_SECRET_KEY is not defined. Simulating checkout flow.");
-        res.json({
-          success: true,
-          configured: false,
-          demoMode: true,
-          trialDays: 14,
-          propertyType: isVilla ? 'villa' : 'hotel',
-          roomCount,
-          monthlyTotal,
-          message:
-            "Stripe Secret Key is not configured yet. You can configure STRIPE_SECRET_KEY in settings to enable live Stripe billing.",
-          simulationUrl: `${cleanOrigin}/payment-success?demo=true&property=${encodeURIComponent(
-            propertyName || "My Property"
-          )}&property_type=${isVilla ? 'villa' : 'hotel'}&rooms=${roomCount}&trial_days=14&monthly_total=${monthlyTotal}`,
-        });
-        return;
-      }
-
-      const productId = await ensurePlanProduct(stripe, isVilla ? "villa" : "hotel");
-
-      // Create Stripe Checkout session with a 14-day free trial
-      const session = await stripe.checkout.sessions.create({
-        mode: "subscription",
-        customer_email: email,
-        billing_address_collection: "auto",
-        allow_promotion_codes: true,
-        line_items: [
-          {
-            price_data: {
-              currency: "usd",
-              unit_amount: monthlyTotal * 100, // Monthly amount in cents
-              recurring: {
-                interval: "month",
-              },
-              product: productId,
-            },
-            quantity: 1,
-          },
-        ],
-        subscription_data: {
-          trial_period_days: 14,
-          metadata: {
-            propertyName: propertyName || "",
-            propertyType: isVilla ? 'villa' : 'hotel',
-            roomCount: String(roomCount),
-            contactName: name || `${firstName || ""} ${lastName || ""}`.trim(),
-            contactEmail: email || "",
-            contactPhone: phone || "",
-            country: country || "",
-            currency: currency || "USD",
-            propertyAddress: propertyAddress || "",
-          },
-        },
-        metadata: {
-          propertyName: propertyName || "",
-          propertyType: isVilla ? 'villa' : 'hotel',
-          roomCount: String(roomCount),
-          monthlyTotal: String(monthlyTotal),
-          contactEmail: email || "",
-          source: "zleeper_signup_flow",
-        },
-        success_url: `${cleanOrigin}/payment-success?session_id={CHECKOUT_SESSION_ID}&property=${encodeURIComponent(
-          propertyName || "Property"
-        )}&property_type=${isVilla ? 'villa' : 'hotel'}&rooms=${roomCount}&monthly_total=${monthlyTotal}`,
-        cancel_url: `${cleanOrigin}/sign-up?payment=cancelled&type=${isVilla ? 'villa' : 'hotel'}`,
-        custom_text: {
-          submit: { message: planDescription },
-        },
-      });
-
-      console.log(`[Stripe] Checkout Session created: ${session.id} for ${propertyName} (${isVilla ? 'Villa' : 'Hotel'}, ${roomCount} rooms, $${monthlyTotal}/mo, 14-day trial)`);
-      res.json({
-        success: true,
-        configured: true,
-        url: session.url,
-        sessionId: session.id,
-        trialDays: 14,
-        propertyType: isVilla ? 'villa' : 'hotel',
-        roomCount,
-        monthlyTotal,
-      });
-    } catch (err: any) {
-      console.error("[Stripe] Error creating checkout session:", err);
-      res.status(500).json({ error: "Failed to create checkout session" });
-    }
-  });
-
   // Stripe Webhook Endpoint: Handles both POST /api/stripe and POST /api/stripe/webhook
   const handleStripeWebhook = async (req: express.Request, res: express.Response) => {
     const stripe = getStripe();
@@ -472,28 +417,146 @@ async function startServer() {
     }
   };
 
-  // Confirms a finished checkout for the success page (only non-sensitive fields).
-  app.get("/api/stripe/session/:id", async (req, res) => {
-    const stripe = getStripe();
-    if (!stripe || !/^cs_[A-Za-z0-9_]+$/.test(req.params.id)) {
-      res.status(404).json({ error: "Not found" });
-      return;
-    }
-    try {
-      const session = await stripe.checkout.sessions.retrieve(req.params.id, { expand: ["subscription"] });
-      const sub = session.subscription as Stripe.Subscription | null;
-      res.json({
-        complete: session.status === "complete",
-        trialEnd: sub?.trial_end ?? null,
-        subscriptionStatus: sub?.status ?? null,
-      });
-    } catch {
-      res.status(404).json({ error: "Not found" });
-    }
-  });
-
   app.post("/api/stripe", handleStripeWebhook);
   app.post("/api/stripe/webhook", handleStripeWebhook);
+
+  // Free sign-up, step 1: email a 6-digit code.
+  app.post("/api/signup/send-code", async (req, res) => {
+    pruneSignupState();
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const lang = pickLang(req.body?.lang);
+    if (!isEmail(email)) {
+      res.status(400).json({ error: "invalid_email" });
+      return;
+    }
+    if (overLimit(`send:${clientIp(req)}`, 8, 15 * 60_000)) {
+      res.status(429).json({ error: "too_many" });
+      return;
+    }
+    const previous = signupCodes.get(email);
+    if (previous && Date.now() - previous.sentAt < RESEND_AFTER) {
+      res.status(429).json({ error: "wait", retryAfter: Math.ceil((RESEND_AFTER - (Date.now() - previous.sentAt)) / 1000) });
+      return;
+    }
+    if (isProduction && (!process.env.SMTP_USER || !process.env.SMTP_PASS)) {
+      console.error("[Signup] SMTP is not configured; cannot send verification codes.");
+      res.status(503).json({ error: "unavailable" });
+      return;
+    }
+
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+    signupCodes.set(email, { hash: hashCode(email, code), expires: Date.now() + CODE_TTL, sentAt: Date.now(), tries: 0 });
+    const mail = codeEmail(lang, code);
+    const sent = await sendEmail(email, mail.subject, mail.body);
+    if (!sent && isProduction) {
+      signupCodes.delete(email);
+      res.status(502).json({ error: "send_failed" });
+      return;
+    }
+    res.json({ success: true, resendAfter: RESEND_AFTER / 1000 });
+  });
+
+  // Free sign-up, step 2: check the code; returns a short-lived token for step 3.
+  app.post("/api/signup/verify-code", (req, res) => {
+    pruneSignupState();
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const code = typeof req.body?.code === "string" ? req.body.code.replace(/\D/g, "") : "";
+    if (overLimit(`verify:${clientIp(req)}`, 20, 15 * 60_000)) {
+      res.status(429).json({ error: "too_many" });
+      return;
+    }
+    const rec = signupCodes.get(email);
+    if (!rec || rec.expires < Date.now()) {
+      res.status(400).json({ error: "expired" });
+      return;
+    }
+    rec.tries += 1;
+    const ok =
+      code.length === 6 &&
+      crypto.timingSafeEqual(Buffer.from(hashCode(email, code)), Buffer.from(rec.hash));
+    if (!ok) {
+      if (rec.tries >= MAX_CODE_TRIES) {
+        signupCodes.delete(email);
+        res.status(400).json({ error: "expired" });
+      } else {
+        res.status(400).json({ error: "invalid", triesLeft: MAX_CODE_TRIES - rec.tries });
+      }
+      return;
+    }
+    signupCodes.delete(email);
+    const token = crypto.randomBytes(24).toString("hex");
+    signupTokens.set(token, { email, expires: Date.now() + TOKEN_TTL });
+    res.json({ success: true, token });
+  });
+
+  // Free sign-up, step 3: create the CRS account with the verified email and chosen password.
+  app.post("/api/signup", async (req, res) => {
+    pruneSignupState();
+    const token = typeof req.body?.token === "string" ? req.body.token : "";
+    const password = req.body?.password;
+    const lang = pickLang(req.body?.lang);
+    const session = signupTokens.get(token);
+    if (!session || session.expires < Date.now()) {
+      res.status(400).json({ error: "session_expired" });
+      return;
+    }
+    if (!isPasswordStrong(password)) {
+      res.status(400).json({ error: "weak_password" });
+      return;
+    }
+    const email = session.email;
+
+    const apiUrl = (process.env.CRS_API_URL || "").replace(/\/$/, "");
+    if (!apiUrl) {
+      if (isProduction) {
+        console.error("[Signup] CRS_API_URL is not set; cannot create accounts.");
+        res.status(503).json({ error: "unavailable" });
+        return;
+      }
+      console.warn(`[Signup] CRS_API_URL not set (local dev): not creating a real account for ${email}.`);
+    } else {
+      try {
+        const crsRes = await fetch(`${apiUrl}/user/sign-up`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Signup-Key": process.env.CRS_SIGNUP_KEY || "" },
+          body: JSON.stringify({ email, password, language_preference: lang === "id" ? "indo" : "en", email_verified: true }),
+        });
+        const data: any = await crsRes.json().catch(() => ({}));
+        if (crsRes.status === 409 || Number(data?.stat_code) === 409) {
+          signupTokens.delete(token);
+          res.status(409).json({ error: "exists" });
+          return;
+        }
+        if (!crsRes.ok || data?.status === false) {
+          console.error(`[Signup] CRS sign-up failed (${crsRes.status}): ${data?.stat_msg || data?.err_response || "unknown"}`);
+          res.status(502).json({ error: "create_failed" });
+          return;
+        }
+      } catch (err: any) {
+        console.error("[Signup] CRS sign-up request failed:", err?.message || err);
+        res.status(502).json({ error: "create_failed" });
+        return;
+      }
+    }
+
+    signupTokens.delete(token);
+    console.log(`[Signup] Account created for ${email}`);
+    const welcome = welcomeEmail(lang, email);
+    await sendEmail(email, welcome.subject, welcome.body, "sales@zleeperglobal.com");
+    await notifySales(
+      `[New free account] ${email}`,
+      [
+        "A new customer created a free Zleeper account (email verified). They can log in to the CRS now.",
+        "",
+        `Email: ${email}`,
+        `Language: ${lang === "id" ? "Bahasa Indonesia" : "English"}`,
+        "",
+        "Reach out to help them set up their first property.",
+      ].join("\n"),
+      email,
+    );
+    res.status(201).json({ success: true, email, loginUrl: `${CRS_URL}/login` });
+  });
 
   // Inquiry endpoint for Free Trial & Demo Requests
   app.post("/api/send-inquiry", async (req, res) => {

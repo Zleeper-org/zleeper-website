@@ -1043,7 +1043,7 @@ export const BlogHowItWorksArticle: React.FC<BlogHowItWorksArticleProps> = ({
         <section className="bg-gradient-to-r from-blue-900 via-[#0058bc] to-indigo-900 rounded-3xl p-8 sm:p-12 text-white shadow-xl space-y-6 flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="max-w-xl space-y-3 text-center md:text-left">
             <span className="px-3 py-1 bg-white/15 text-[#00d2ff] text-xs font-extrabold uppercase tracking-wider rounded-full inline-block">
-              14-Day Free Trial Available
+              Free to Start
             </span>
             <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Ready to Simplify Your Hotel Distribution?
@@ -1058,7 +1058,7 @@ export const BlogHowItWorksArticle: React.FC<BlogHowItWorksArticleProps> = ({
               onClick={onOpenSignUp}
               className="w-full sm:w-auto px-6 py-3.5 bg-white text-[#0058bc] hover:bg-blue-50 text-sm font-extrabold rounded-xl shadow-lg transition-all text-center cursor-pointer"
             >
-              Start 14-Day Free Trial
+              Get Started Free
             </button>
             <button
               onClick={onOpenDemo}

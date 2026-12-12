@@ -921,7 +921,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
               Ready to Save Time, Eliminate Overbookings, and Grow Revenue?
             </h3>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Experience the full power of Zleeper Channel Manager & Front Office. 14-day free trial, transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)), and dedicated local support across Australia and Southeast Asia.
+              Experience the full power of Zleeper Channel Manager & Front Office. Free to start, transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)), and dedicated local support across Australia and Southeast Asia.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
@@ -929,7 +929,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
                 onClick={onOpenSignUp}
                 className="w-full sm:w-auto px-8 py-3.5 bg-white text-[#0058bc] hover:bg-blue-50 text-sm font-extrabold rounded-xl shadow-lg transition-all cursor-pointer"
               >
-                Start 14-Day Free Trial
+                Get Started Free
               </button>
               <button
                 onClick={onOpenDemo}
