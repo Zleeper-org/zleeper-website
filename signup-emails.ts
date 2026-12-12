@@ -23,6 +23,7 @@ const T = {
       preheader: "Enter this code on the sign-up page. It's valid for 10 minutes.",
       tag: "Verify your email",
       title: "Here's your code",
+      titleName: (n: string) => `Hi ${n}, here's your code`,
       intro: "Enter this code on the Zleeper sign-up page to verify your email.",
       valid: "Valid for 10 minutes",
       ignore: "Didn't try to sign up? You can safely ignore this email. Nobody can use your email without this code.",
@@ -32,6 +33,7 @@ const T = {
       preheader: "Log in now with the email and password you just created.",
       tag: "Account created",
       title: "You're all set!",
+      titleName: (n: string) => `You're all set, ${n}!`,
       intro: "Your free Zleeper account is ready. Log in with the email below and the password you created.",
       loginEmail: "Login email",
       password: "Password",
@@ -56,6 +58,7 @@ const T = {
       preheader: "Masukkan kode ini di halaman pendaftaran. Berlaku 10 menit.",
       tag: "Verifikasi email Anda",
       title: "Ini kode Anda",
+      titleName: (n: string) => `Halo ${n}, ini kode Anda`,
       intro: "Masukkan kode ini di halaman pendaftaran Zleeper untuk memverifikasi email Anda.",
       valid: "Berlaku 10 menit",
       ignore: "Tidak merasa mendaftar? Abaikan saja email ini. Tidak ada yang bisa memakai email Anda tanpa kode ini.",
@@ -65,6 +68,7 @@ const T = {
       preheader: "Masuk sekarang dengan email dan kata sandi yang baru Anda buat.",
       tag: "Akun berhasil dibuat",
       title: "Semua sudah siap!",
+      titleName: (n: string) => `Semua sudah siap, ${n}!`,
       intro: "Akun Zleeper gratis Anda sudah siap. Masuk dengan email di bawah ini dan kata sandi yang Anda buat.",
       loginEmail: "Email login",
       password: "Kata sandi",
@@ -125,12 +129,13 @@ ${opts.body}
 const tag = (text: string, bg: string) =>
   `<span style="display:inline-block;background:${bg};border:2px solid ${C.ink};border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.ink};">${esc(text)}</span>`;
 
-export function codeEmail(lang: EmailLang, code: string, site?: string): Email {
+export function codeEmail(lang: EmailLang, code: string, site?: string, firstName?: string): Email {
   const t = T[lang].code;
+  const title = firstName ? t.titleName(firstName) : t.title;
   const spaced = code.split("").join(" ");
   const body = `
       ${tag(t.tag, C.mint)}
-      <h1 style="margin:18px 0 8px;font-size:30px;line-height:36px;font-weight:800;color:${C.ink};">${esc(t.title)}</h1>
+      <h1 style="margin:18px 0 8px;font-size:30px;line-height:36px;font-weight:800;color:${C.ink};">${esc(title)}</h1>
       <p style="margin:0 0 24px;font-size:16px;line-height:24px;color:${C.muted};">${esc(t.intro)}</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr><td align="center" style="background:${C.moon};border:3px solid ${C.ink};border-radius:18px;padding:22px 12px;">
@@ -142,12 +147,13 @@ export function codeEmail(lang: EmailLang, code: string, site?: string): Email {
   return {
     subject: t.subject(code),
     html: frame({ lang, preheader: t.preheader, body, site }),
-    text: [t.title, "", `${t.intro}`, "", code, `(${t.valid})`, "", t.ignore, "", "Zleeper"].join("\n"),
+    text: [title, "", `${t.intro}`, "", code, `(${t.valid})`, "", t.ignore, "", "Zleeper"].join("\n"),
   };
 }
 
-export function welcomeEmail(lang: EmailLang, email: string, site?: string): Email {
+export function welcomeEmail(lang: EmailLang, email: string, site?: string, firstName?: string): Email {
   const t = T[lang].welcome;
+  const title = firstName ? t.titleName(firstName) : t.title;
   const loginUrl = `${CRS_URL}/login`;
   const resetUrl = `${CRS_URL}/forgot-password`;
   const row = (label: string, value: string, last = false, breakAll = false) => `
@@ -169,7 +175,7 @@ export function welcomeEmail(lang: EmailLang, email: string, site?: string): Ema
     .join("");
   const body = `
       ${tag(t.tag, C.mint)}
-      <h1 style="margin:18px 0 8px;font-size:30px;line-height:36px;font-weight:800;color:${C.ink};">${esc(t.title)}</h1>
+      <h1 style="margin:18px 0 8px;font-size:30px;line-height:36px;font-weight:800;color:${C.ink};">${esc(title)}</h1>
       <p style="margin:0 0 22px;font-size:16px;line-height:24px;color:${C.muted};">${esc(t.intro)}</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px solid ${C.ink};border-radius:14px;border-collapse:separate;">
         ${row(t.loginEmail, `<a href="mailto:${esc(email)}" style="color:${C.ink};text-decoration:none;">${esc(email)}</a>`, false, true)}
@@ -190,7 +196,7 @@ export function welcomeEmail(lang: EmailLang, email: string, site?: string): Ema
     subject: t.subject,
     html: frame({ lang, preheader: t.preheader, body, site }),
     text: [
-      t.title,
+      title,
       "",
       t.intro,
       "",

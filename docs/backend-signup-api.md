@@ -13,7 +13,7 @@ There is no payment at sign-up, and no property details are collected. The custo
 
 | # | Who | What |
 |---|---|---|
-| 1 | Customer | Enters their email on zleeperglobal.com/sign-up |
+| 1 | Customer | Enters first name, last name (optional), phone with country code, and email on zleeperglobal.com/sign-up |
 | 2 | Website server | Emails a 6-digit code (valid 10 min, max 5 tries, 1 resend per minute) |
 | 3 | Customer | Enters the code; the website checks it |
 | 4 | Customer | Creates a password (min 8 chars, letters + numbers) |
@@ -42,6 +42,10 @@ No user token. Protected by a shared secret instead:
 {
   "email": "manager@resort.com",
   "password": "plain-text, 8–128 chars, letters + numbers",
+  "first_name": "Putu",
+  "last_name": "Wijaya",
+  "phone": "+6281234567890",
+  "phone_country": "ID",
   "language_preference": "indo",
   "email_verified": true
 }
@@ -51,6 +55,10 @@ No user token. Protected by a shared secret instead:
 |---|---|
 | `email` | Lower-cased and trimmed, verified by code. Must be unique. This is the login username. |
 | `password` | Plain text over HTTPS. **Hash it** (same as `/user/register`). Never log it or return it. Please validate again (8–128 chars, at least one letter and one number). |
+| `first_name` | Always present, 1–50 chars, contains a letter, no `< > { } [ ] \ / @`. Any script (Latin, Chinese, Thai…). **Show it in the CRS**, e.g. "Welcome, Putu!" after login. |
+| `last_name` | May be `""`: many Indonesians have one name. Same rules as `first_name` when present. |
+| `phone` | Always present, E.164: `+` and up to 15 digits, trunk 0 removed (`0812…` → `+62812…`). Store in `phone_number`. Not verified (only the email is). |
+| `phone_country` | ISO 3166 code of the flag the customer picked (`ID`, `VN`, `GB`…). Several countries share `+1`/`+7`, so keep it if there is a column for it. |
 | `language_preference` | `"indo"` or `"en"`, the same values the super-admin "Add new user" page uses. |
 | `email_verified` | Always `true`. Store it if the user table has such a column. |
 
@@ -60,7 +68,8 @@ The same user shape the super-admin "Add new user" page sends to `/user/register
 
 - `type: "admin"`, `role: "admin"`: the owner of their own account.
 - A **new, empty group** for this customer, so they only ever see their own data. `group_name` can start as the email; they rename it when they add their property.
-- `first_name`, `last_name`, `phone_number`, `address`: empty for now. Please allow empty values here (or fill a placeholder). The customer completes their profile inside the CRS.
+- `first_name`, `last_name`, `phone_number` from the request (`last_name` may be empty). `address`: empty for now; please allow it here. The customer completes their profile inside the CRS.
+- Return `first_name` from `/user/login` / the user profile so the CRS can greet them by name.
 
 After the first login the CRS should guide them to add their first property. That's separate CRS work.
 
