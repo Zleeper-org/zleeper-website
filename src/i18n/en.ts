@@ -66,6 +66,8 @@ export const site = {
     phName: 'John Doe',
     phEmail: 'e.g. john@property.com',
     phLocation: 'e.g. Bali, Indonesia or Miami, USA',
+    error: 'We couldn\'t send your request. Please try again, or email sales@zleeperglobal.com.',
+    errorTooMany: 'Too many requests. Please try again in a few minutes.',
   },
   footer: {
     connectivities: 'OTA & Channel Connectivities',

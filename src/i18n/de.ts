@@ -198,6 +198,8 @@ export const site: SiteCopy = {
     phName: 'Anna Müller',
     phEmail: 'z. B. anna@hotel.de',
     phLocation: 'z. B. München, Deutschland',
+    error: 'Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut oder schreiben Sie an sales@zleeperglobal.com.',
+    errorTooMany: 'Zu viele Anfragen. Bitte versuchen Sie es in ein paar Minuten erneut.',
   },
   footer: {
     connectivities: 'OTA- & Kanalverbindungen',

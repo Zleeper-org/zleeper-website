@@ -198,6 +198,8 @@ export const site: SiteCopy = {
     phName: '王小明',
     phEmail: '例如 wang@hotel.com',
     phLocation: '例如 中国上海',
+    error: '暂时无法发送您的请求。请重试，或发送邮件至 sales@zleeperglobal.com。',
+    errorTooMany: '请求过多，请几分钟后再试。',
   },
   footer: {
     connectivities: 'OTA 和渠道连接',

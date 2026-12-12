@@ -1,5 +1,7 @@
 # Backend spec: public sign-up endpoint
 
+> The full launch guide for backend, CRS frontend and DevOps (with test results) is the shared Claude doc "Zleeper website: free sign-up and launch guide". This file is the short reference for the endpoint.
+
 **For:** CRS backend team
 **Why:** zleeperglobal.com now lets anyone create a **free** Zleeper account with just an email and a password. The website needs one backend endpoint to create that account. The existing `POST /user/register` requires an admin token, so the public website cannot use it.
 

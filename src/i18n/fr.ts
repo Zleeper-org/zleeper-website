@@ -198,6 +198,8 @@ export const site: SiteCopy = {
     phName: 'Claire Martin',
     phEmail: 'par ex. claire@hotel.com',
     phLocation: 'par ex. Nice, France',
+    error: 'Votre demande n\'a pas pu être envoyée. Veuillez réessayer ou écrire à sales@zleeperglobal.com.',
+    errorTooMany: 'Trop de demandes. Veuillez réessayer dans quelques minutes.',
   },
   footer: {
     connectivities: 'Connexions OTA et canaux',

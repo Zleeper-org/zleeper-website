@@ -198,6 +198,8 @@ export const site: SiteCopy = {
     phName: '山田 太郎',
     phEmail: '例：yamada@hotel.jp',
     phLocation: '例：日本・京都',
+    error: 'リクエストを送信できませんでした。もう一度お試しいただくか、sales@zleeperglobal.com までご連絡ください。',
+    errorTooMany: 'リクエストが多すぎます。数分後にもう一度お試しください。',
   },
   footer: {
     connectivities: 'OTA・チャネル連携',

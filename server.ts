@@ -3,6 +3,7 @@ import express from "express";
 import path from "path";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
+import { codeEmail, welcomeEmail } from "./signup-emails";
 import Stripe from "stripe";
 import { createServer as createViteServer } from "vite";
 
@@ -22,8 +23,8 @@ function getStripe(): Stripe | null {
 
 const isProduction = process.env.NODE_ENV === "production";
 
-// Sends a plain-text email when SMTP is set; otherwise logs it (never logs passwords).
-async function sendEmail(to: string, subject: string, body: string, replyTo?: string): Promise<boolean> {
+// Sends an email when SMTP is set (HTML too, if given); otherwise logs the text (never logs passwords).
+async function sendEmail(to: string, subject: string, body: string, replyTo?: string, html?: string): Promise<boolean> {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     console.log(`[Email to ${to}] ${subject}\n${body}`);
     return false;
@@ -41,6 +42,7 @@ async function sendEmail(to: string, subject: string, body: string, replyTo?: st
       replyTo,
       subject,
       text: body,
+      ...(html ? { html } : {}),
     });
     return true;
   } catch (err: any) {
@@ -85,83 +87,16 @@ function pruneSignupState() {
   for (const [k, v] of hits) if (!v.some((t) => now - t < 60 * 60_000)) hits.delete(k);
 }
 
+// Events the website itself sends to Meta; anything else is refused so nobody can post fake ones.
+const ALLOWED_META_EVENTS = new Set(["Lead", "DemoFormSubmitted", "CompleteRegistration", "PageView", "ViewContent", "Contact"]);
+
 const hashCode = (email: string, code: string) =>
   crypto.createHash("sha256").update(`${email}:${code}`).digest("hex");
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254;
-const clientIp = (req: express.Request) => String(req.headers["cf-connecting-ip"] || req.ip || "unknown");
+// The visitor's IP, as the proxy in front of us reports it (see "trust proxy" below).
+const clientIp = (req: express.Request) => String(req.ip || "unknown");
 const pickLang = (v: unknown) => (v === "id" ? "id" : "en");
-
-function codeEmail(lang: "id" | "en", code: string) {
-  return lang === "id"
-    ? {
-        subject: `${code} adalah kode verifikasi Zleeper Anda`,
-        body: [
-          "Halo,",
-          "",
-          `Kode verifikasi Zleeper Anda: ${code}`,
-          "",
-          "Masukkan kode ini di halaman pendaftaran. Kode berlaku selama 10 menit.",
-          "Jika Anda tidak mendaftar di Zleeper, abaikan saja email ini.",
-          "",
-          "Tim Zleeper",
-        ].join("\n"),
-      }
-    : {
-        subject: `${code} is your Zleeper verification code`,
-        body: [
-          "Hi,",
-          "",
-          `Your Zleeper verification code: ${code}`,
-          "",
-          "Enter it on the sign-up page. It's valid for 10 minutes.",
-          "If you didn't sign up for Zleeper, you can ignore this email.",
-          "",
-          "The Zleeper Team",
-        ].join("\n"),
-      };
-}
-
-function welcomeEmail(lang: "id" | "en", email: string) {
-  return lang === "id"
-    ? {
-        subject: "Akun Zleeper Anda sudah siap",
-        body: [
-          "Halo,",
-          "",
-          "Akun Zleeper Anda sudah siap. Anda bisa langsung masuk:",
-          "",
-          `Halaman login: ${CRS_URL}/login`,
-          `Email: ${email}`,
-          "Kata sandi: yang Anda buat saat mendaftar",
-          "",
-          `Lupa kata sandi? Atur ulang di ${CRS_URL}/forgot-password`,
-          "",
-          "Ada pertanyaan? Balas email ini atau hubungi sales@zleeperglobal.com. Kami siap membantu setup Anda, gratis.",
-          "",
-          "Salam,",
-          "Tim Zleeper",
-        ].join("\n"),
-      }
-    : {
-        subject: "Your Zleeper account is ready",
-        body: [
-          "Hi,",
-          "",
-          "Your Zleeper account is ready. You can log in now:",
-          "",
-          `Login page: ${CRS_URL}/login`,
-          `Email: ${email}`,
-          "Password: the one you created when you signed up",
-          "",
-          `Forgot your password? Reset it at ${CRS_URL}/forgot-password`,
-          "",
-          "Questions? Reply to this email or contact sales@zleeperglobal.com. We'll help you set up, free of charge.",
-          "",
-          "The Zleeper Team",
-        ].join("\n"),
-      };
-}
 
 // Shown in Bali / Indonesia Central time (WITA), where the team works.
 const fmtDate = (unix?: number | null) =>
@@ -180,8 +115,9 @@ function hashUserData(data: string | undefined): string | undefined {
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
-  // Behind nginx on the same host: use the client IP it forwards (for the sign-up rate limit).
-  app.set("trust proxy", "loopback");
+  // Behind nginx: trust X-Forwarded-For only from private-network addresses (nginx on the host
+  // reaches the container over the Docker bridge, 172.x), so visitors can't fake their IP.
+  app.set("trust proxy", "loopback, linklocal, uniquelocal");
 
   // Use raw body for Stripe webhook signature verification at /api/stripe and /api/stripe/webhook
   app.use((req, res, next) => {
@@ -214,12 +150,19 @@ async function startServer() {
       const accessToken = process.env.META_CAPI_ACCESS_TOKEN;
       const testEventCode = process.env.META_TEST_EVENT_CODE;
 
-      const rawIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1";
-      const clientIp = typeof rawIp === "string" ? rawIp.split(",")[0].trim() : "127.0.0.1";
+      if (!ALLOWED_META_EVENTS.has(eventName)) {
+        res.status(400).json({ error: "unknown_event" });
+        return;
+      }
+      if (overLimit(`meta:${clientIp(req)}`, 30, 15 * 60_000)) {
+        res.status(429).json({ error: "too_many" });
+        return;
+      }
+      const ip = clientIp(req);
       const clientUserAgent = req.headers["user-agent"] || "";
 
       const payloadUserData: Record<string, any> = {
-        client_ip_address: clientIp,
+        client_ip_address: ip,
         client_user_agent: clientUserAgent,
       };
 
@@ -229,7 +172,7 @@ async function startServer() {
       if (userData?.location) payloadUserData.ct = [hashUserData(userData.location)];
 
       const eventPayload: Record<string, any> = {
-        event_name: eventName || "Lead",
+        event_name: eventName,
         event_time: Math.floor(Date.now() / 1000),
         event_id: eventId || `evt_${Date.now()}`,
         event_source_url: eventSourceUrl || "https://zleeperglobal.com",
@@ -246,16 +189,9 @@ async function startServer() {
         requestBody.test_event_code = testEventCode;
       }
 
-      console.log("[Meta CAPI Server Event]:", JSON.stringify({ pixelId, testEventCode, eventPayload }, null, 2));
-
       if (!accessToken) {
-        res.json({
-          success: true,
-          mode: "simulated_local",
-          message: "CAPI event logged & validated server-side. Provide META_CAPI_ACCESS_TOKEN for direct Graph API dispatch.",
-          pixelId,
-          eventPayload,
-        });
+        console.log(`[Meta CAPI] ${eventName} (not sent: META_CAPI_ACCESS_TOKEN is not set)`);
+        res.json({ success: true, sent: false });
         return;
       }
 
@@ -266,18 +202,12 @@ async function startServer() {
         body: JSON.stringify(requestBody),
       });
 
-      const metaData = await metaRes.json();
-      console.log("[Meta Graph API Response]:", metaData);
-
-      res.json({
-        success: metaRes.ok,
-        mode: "live_meta_graph_api",
-        metaResponse: metaData,
-        eventPayload,
-      });
+      const metaData: any = await metaRes.json().catch(() => ({}));
+      if (!metaRes.ok) console.error(`[Meta CAPI] ${eventName} rejected (${metaRes.status}):`, metaData?.error?.message || "unknown");
+      res.json({ success: metaRes.ok, sent: metaRes.ok });
     } catch (err: any) {
       console.error("Meta CAPI dispatch error:", err);
-      res.status(500).json({ error: err?.message || "Failed to process Meta CAPI event" });
+      res.status(500).json({ error: "meta_failed" });
     }
   });
 
@@ -288,7 +218,6 @@ async function startServer() {
       configured: isConfigured,
       publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || null,
       currency: "usd",
-      trialDays: 14, // 14-day free trial
       pricing: {
         hotel: {
           baseRooms: 4,
@@ -420,6 +349,17 @@ async function startServer() {
   app.post("/api/stripe", handleStripeWebhook);
   app.post("/api/stripe/webhook", handleStripeWebhook);
 
+  // Local only: preview the sign-up emails in a browser, e.g. /dev/emails/welcome?lang=id
+  if (!isProduction) {
+    app.get("/dev/emails/:name", (req, res) => {
+      const lang = req.query.lang === "id" ? "id" : "en";
+      const site = `${req.protocol}://${req.get("host")}`;
+      const mail = req.params.name === "welcome" ? welcomeEmail(lang, "manager@resort.com", site) : codeEmail(lang, "482913", site);
+      if (req.query.format === "text") res.type("text/plain").send(`Subject: ${mail.subject}\n\n${mail.text}`);
+      else res.type("html").send(mail.html);
+    });
+  }
+
   // Free sign-up, step 1: email a 6-digit code.
   app.post("/api/signup/send-code", async (req, res) => {
     pruneSignupState();
@@ -447,7 +387,7 @@ async function startServer() {
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
     signupCodes.set(email, { hash: hashCode(email, code), expires: Date.now() + CODE_TTL, sentAt: Date.now(), tries: 0 });
     const mail = codeEmail(lang, code);
-    const sent = await sendEmail(email, mail.subject, mail.body);
+    const sent = await sendEmail(email, mail.subject, mail.text, undefined, mail.html);
     if (!sent && isProduction) {
       signupCodes.delete(email);
       res.status(502).json({ error: "send_failed" });
@@ -520,6 +460,7 @@ async function startServer() {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Signup-Key": process.env.CRS_SIGNUP_KEY || "" },
           body: JSON.stringify({ email, password, language_preference: lang === "id" ? "indo" : "en", email_verified: true }),
+          signal: AbortSignal.timeout(10_000), // the customer is waiting on a spinner
         });
         const data: any = await crsRes.json().catch(() => ({}));
         if (crsRes.status === 409 || Number(data?.stat_code) === 409) {
@@ -542,7 +483,7 @@ async function startServer() {
     signupTokens.delete(token);
     console.log(`[Signup] Account created for ${email}`);
     const welcome = welcomeEmail(lang, email);
-    await sendEmail(email, welcome.subject, welcome.body, "sales@zleeperglobal.com");
+    await sendEmail(email, welcome.subject, welcome.text, "sales@zleeperglobal.com", welcome.html);
     await notifySales(
       `[New free account] ${email}`,
       [
@@ -574,8 +515,18 @@ async function startServer() {
         message,
       } = req.body;
 
-      if (!email) {
-        res.status(400).json({ error: "Email is required" });
+      const cleanEmail = typeof email === "string" ? email.trim() : "";
+      if (!isEmail(cleanEmail) || typeof name !== "string" || !name.trim()) {
+        res.status(400).json({ error: "invalid_input" });
+        return;
+      }
+      if (overLimit(`inquiry:${clientIp(req)}`, 5, 15 * 60_000)) {
+        res.status(429).json({ error: "too_many" });
+        return;
+      }
+      if (isProduction && (!process.env.SMTP_USER || !process.env.SMTP_PASS)) {
+        console.error("[Inquiry] SMTP is not configured; cannot deliver to sales.");
+        res.status(503).json({ error: "unavailable" });
         return;
       }
 
@@ -655,24 +606,26 @@ ${inquiryRecord.message}
           emailSent = true;
           emailStatus = 'Delivered to sales@zleeperglobal.com';
         } catch (mailErr: any) {
-          console.error('SMTP Email dispatch notice:', mailErr?.message || mailErr);
-          emailStatus = 'Saved server-side (SMTP configuration optional)';
+          console.error('[Inquiry] Email to sales failed:', mailErr?.message || mailErr);
+          if (isProduction) {
+            res.status(502).json({ error: "send_failed" });
+            return;
+          }
+          emailStatus = 'Not sent (email failed; logged only)';
         }
       } else {
         emailStatus = 'Saved server-side (sales@zleeperglobal.com inquiry created)';
       }
 
-      res.json({
-        success: true,
-        emailStatus,
-        emailSent,
-        destination: 'sales@zleeperglobal.com',
-        inquiry: inquiryRecord
-      });
+      res.json({ success: true, emailSent, emailStatus });
     } catch (err: any) {
       console.error('Error processing inquiry:', err);
-      res.status(500).json({ error: 'Failed to process inquiry' });
+      res.status(500).json({ error: 'inquiry_failed' });
     }
+  });
+
+  app.all("/api/*", (_req, res) => {
+    res.status(404).json({ error: "not_found" });
   });
 
   // Vite middleware for dev or static serving for prod

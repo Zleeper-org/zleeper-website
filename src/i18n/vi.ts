@@ -198,6 +198,8 @@ export const site: SiteCopy = {
     phName: 'Nguyễn Văn An',
     phEmail: 'vd: an@khachsan.com',
     phLocation: 'vd: Đà Nẵng, Việt Nam',
+    error: 'Chưa gửi được yêu cầu của bạn. Vui lòng thử lại hoặc gửi email đến sales@zleeperglobal.com.',
+    errorTooMany: 'Quá nhiều yêu cầu. Vui lòng thử lại sau vài phút.',
   },
   footer: {
     connectivities: 'Kết nối OTA & kênh bán',

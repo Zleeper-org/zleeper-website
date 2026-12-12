@@ -198,6 +198,8 @@ export const site: SiteCopy = {
     phName: 'María García',
     phEmail: 'p. ej. maria@hotel.com',
     phLocation: 'p. ej. Barcelona, España',
+    error: 'No pudimos enviar su solicitud. Inténtelo de nuevo o escriba a sales@zleeperglobal.com.',
+    errorTooMany: 'Demasiadas solicitudes. Inténtelo de nuevo en unos minutos.',
   },
   footer: {
     connectivities: 'Conexiones con OTA y canales',

@@ -67,6 +67,8 @@ export const site: SiteCopy = {
     phName: 'Budi Santoso',
     phEmail: 'mis. budi@properti.com',
     phLocation: 'mis. Bali, Indonesia',
+    error: 'Permintaan Anda belum terkirim. Silakan coba lagi, atau email ke sales@zleeperglobal.com.',
+    errorTooMany: 'Terlalu banyak permintaan. Silakan coba lagi beberapa menit lagi.',
   },
   footer: {
     connectivities: 'Koneksi OTA & Channel',

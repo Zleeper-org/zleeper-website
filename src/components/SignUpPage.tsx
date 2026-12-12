@@ -81,6 +81,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [errorLogin, setErrorLogin] = useState(false);
   const [resendIn, setResendIn] = useState(0);
 
   const cardRef = useRef<HTMLDivElement>(null);
@@ -96,6 +97,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   // Each step focuses its main field; on phones, keep the card in view.
   useEffect(() => {
     setError('');
+    setErrorLogin(false);
     focusRef.current?.focus({ preventScroll: true });
     if (step === 'email') return;
     // Wait a frame so the card has its new height before scrolling to it.
@@ -187,6 +189,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
         setStep('done');
       } else if (r.status === 409) {
         setError(L.errors.exists);
+        setErrorLogin(true);
       } else if (r.data?.error === 'session_expired') {
         setError(L.errors.session);
         setToken('');
@@ -332,7 +335,20 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
               {error && (
                 <div role="alert" className="flex items-start gap-2 bg-[#ffe3df] border-[2.5px] border-ink rounded-xl px-4 py-3 text-[14px] font-bold text-ink">
                   <span className="material-symbols-outlined text-zcoral text-[20px]">error</span>
-                  {error}
+                  <span className="flex-1">
+                    {error}
+                    {errorLogin && (
+                      <a
+                        href={CRS_LOGIN_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2.5 stk-btn bg-zmoon text-ink rounded-lg px-3 py-1.5 text-[13px] font-extrabold inline-flex items-center gap-1"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">login</span>
+                        {L.login}
+                      </a>
+                    )}
+                  </span>
                 </div>
               )}
 
@@ -391,7 +407,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
                     >
                       {resendIn > 0 ? fill(L.resendIn, { s: resendIn }) : L.resend}
                     </button>
-                    <button type="button" onClick={() => setStep('email')} className="text-ink/60 hover:text-ink underline">
+                    <button type="button" onClick={() => { setResendIn(0); setStep('email'); }} className="text-ink/60 hover:text-ink underline">
                       {L.changeEmail}
                     </button>
                   </div>
