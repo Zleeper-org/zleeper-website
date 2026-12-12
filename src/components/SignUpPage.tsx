@@ -4,6 +4,8 @@ import { trackRegistrationEvent } from '../utils/metaPixel';
 import { Koala } from '../home/ui';
 import { useSiteCopy } from '../i18n';
 import { fill } from '../home/copy';
+import { PhoneField } from './PhoneField';
+import { COUNTRY_BY_ISO, guessCountry, normalizePhone } from '../data/countries';
 
 interface SignUpPageProps {
   onBack: () => void;
@@ -59,7 +61,11 @@ const CRS_LOGIN_URL = 'https://crs.zleeperglobal.com/login';
 const isPasswordStrong = (pw: string) => pw.length >= 8 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
-type Step = 'email' | 'code' | 'password' | 'done';
+type Step = 'details' | 'code' | 'password' | 'done';
+
+const cleanName = (v: string) => v.replace(/\s+/g, ' ').trim();
+/** Same rule as the server: has a letter, no markup or e-mail characters. */
+const isName = (v: string) => /\p{L}/u.test(v) && !/[<>{}\[\]\\/@]/.test(v);
 
 async function post(url: string, body: unknown) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -72,7 +78,17 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   const L = useSiteCopy().join;
   const lang = language === 'id' ? 'id' : 'en';
 
-  const [step, setStep] = useState<Step>('email');
+  const [step, setStep] = useState<Step>('details');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [country, setCountry] = useState(() => guessCountry(language));
+  const [countryPicked, setCountryPicked] = useState(false);
+  // Until the visitor picks a country, follow the site language.
+  useEffect(() => {
+    if (!countryPicked) setCountry(guessCountry(language));
+  }, [language, countryPicked]);
+  const [phone, setPhone] = useState('');
+  const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [token, setToken] = useState('');
@@ -99,7 +115,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
     setError('');
     setErrorLogin(false);
     focusRef.current?.focus({ preventScroll: true });
-    if (step === 'email') return;
+    if (step === 'details') return;
     // Wait a frame so the card has its new height before scrolling to it.
     const t = setTimeout(() => {
       const card = cardRef.current;
@@ -110,22 +126,34 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
     return () => clearTimeout(t);
   }, [step]);
 
+  const dial = (COUNTRY_BY_ISO[country] || COUNTRY_BY_ISO.ID).dial;
+
   const sendCode = async () => {
     setError('');
+    setPhoneInvalid(false);
+    if (!isName(cleanName(firstName)) || (cleanName(lastName) && !isName(cleanName(lastName)))) {
+      setError(L.errors.firstName);
+      return;
+    }
+    if (!normalizePhone(dial, phone)) {
+      setPhoneInvalid(true);
+      setError(L.errors.phone);
+      return;
+    }
     if (!isEmail(email)) {
       setError(L.errors.email);
       return;
     }
     setBusy(true);
     try {
-      const r = await post('/api/signup/send-code', { email: email.trim().toLowerCase(), lang });
+      const r = await post('/api/signup/send-code', { email: email.trim().toLowerCase(), lang, first_name: cleanName(firstName) });
       if (r.ok) {
         setCode('');
         setResendIn(r.data?.resendAfter || 60);
         setStep('code');
       } else if (r.data?.error === 'wait') {
         setResendIn(r.data?.retryAfter || 60);
-        if (step === 'email') setStep('code');
+        if (step === 'details') setStep('code');
         else setError(L.errors.wait);
       } else if (r.status === 429) {
         setError(L.errors.tooMany);
@@ -180,7 +208,15 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
     }
     setBusy(true);
     try {
-      const r = await post('/api/signup', { token, password, lang });
+      const r = await post('/api/signup', {
+        token,
+        password,
+        lang,
+        first_name: cleanName(firstName),
+        last_name: cleanName(lastName),
+        phone_country: country,
+        phone: `+${dial}${normalizePhone(dial, phone)}`,
+      });
       if (r.ok && r.data?.success) {
         setPassword('');
         setConfirmPassword('');
@@ -193,7 +229,10 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
       } else if (r.data?.error === 'session_expired') {
         setError(L.errors.session);
         setToken('');
-        setStep('email');
+        setStep('details');
+      } else if (r.data?.error === 'invalid_details') {
+        setError(L.errors.create);
+        setStep('details');
       } else {
         setError(L.errors.create);
       }
@@ -207,7 +246,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (step === 'email') sendCode();
+    if (step === 'details') sendCode();
     else if (step === 'code') verifyCode();
     else if (step === 'password') createAccount();
   };
@@ -216,7 +255,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
     'w-full px-4 py-3.5 rounded-xl border-[2.5px] border-ink bg-white text-ink text-[16px] font-semibold placeholder:text-ink/35 outline-none focus:ring-4 focus:ring-zmoon/70 transition-shadow';
   const pwMatch = confirmPassword.length > 0 && password === confirmPassword;
   const pwMismatch = confirmPassword.length > 0 && password !== confirmPassword;
-  const stepIndex = step === 'email' ? 0 : step === 'code' ? 1 : 2;
+  const stepIndex = step === 'details' ? 0 : step === 'code' ? 1 : 2;
   const withEmail = (text: string) => {
     const [pre, post] = text.split('{e}');
     return (<>{pre}<strong className="text-ink [overflow-wrap:anywhere]">{email.trim().toLowerCase()}</strong>{post || ''}</>);
@@ -296,7 +335,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
                 <span className="material-symbols-outlined text-[36px] text-ink">verified</span>
               </span>
               <p className="text-[12px] font-extrabold text-zblue uppercase tracking-widest">{L.doneTag}</p>
-              <h2 className="font-display font-extrabold text-ink text-[28px] sm:text-[34px] leading-tight">{L.doneTitle}</h2>
+              <h2 className="font-display font-extrabold text-ink text-[28px] sm:text-[34px] leading-tight">{fill(L.doneTitleName, { n: cleanName(firstName) })}</h2>
               <p className="text-[15px] text-ink/70 font-medium leading-relaxed max-w-md mx-auto">{withEmail(L.doneBody)}</p>
               <a
                 id="signup-login-btn"
@@ -352,16 +391,61 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
                 </div>
               )}
 
-              {step === 'email' && (
+              {step === 'details' && (
                 <>
                   <div>
                     <h2 className="font-display font-extrabold text-ink text-[26px] sm:text-[30px] leading-tight">{L.emailTitle}</h2>
                     <p className="mt-1 text-[15px] text-ink/65 font-medium">{L.emailSub}</p>
                   </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <label className="block">
+                      <span className="text-[12px] font-extrabold text-ink uppercase tracking-wider">{L.firstName}</span>
+                      <input
+                        ref={focusRef}
+                        id="signup-first-name"
+                        type="text"
+                        autoComplete="given-name"
+                        maxLength={50}
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder={L.phFirst}
+                        className={`${field} mt-2`}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-[12px] font-extrabold text-ink uppercase tracking-wider">
+                        {L.lastName} <span className="normal-case tracking-normal font-semibold text-ink/45">({L.optional})</span>
+                      </span>
+                      <input
+                        id="signup-last-name"
+                        type="text"
+                        autoComplete="family-name"
+                        maxLength={50}
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder={L.phLast}
+                        className={`${field} mt-2`}
+                      />
+                    </label>
+                  </div>
+                  <div>
+                    <label htmlFor="signup-phone" className="text-[12px] font-extrabold text-ink uppercase tracking-wider">{L.phone}</label>
+                    <PhoneField
+                      country={country}
+                      onCountry={(iso) => { setCountry(iso); setCountryPicked(true); }}
+                      value={phone}
+                      onChange={(v) => { setPhone(v); setPhoneInvalid(false); }}
+                      placeholder={L.phPhone}
+                      searchLabel={L.searchCountry}
+                      emptyLabel={L.noCountry}
+                      countryLabel={L.countryLabel}
+                      invalid={phoneInvalid}
+                      fieldClass={field}
+                    />
+                  </div>
                   <label className="block">
                     <span className="text-[12px] font-extrabold text-ink uppercase tracking-wider">{L.emailLabel}</span>
                     <input
-                      ref={focusRef}
                       id="signup-email"
                       type="email"
                       inputMode="email"
@@ -407,7 +491,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
                     >
                       {resendIn > 0 ? fill(L.resendIn, { s: resendIn }) : L.resend}
                     </button>
-                    <button type="button" onClick={() => { setResendIn(0); setStep('email'); }} className="text-ink/60 hover:text-ink underline">
+                    <button type="button" onClick={() => { setResendIn(0); setStep('details'); }} className="text-ink/60 hover:text-ink underline">
                       {L.changeEmail}
                     </button>
                   </div>

@@ -4,6 +4,7 @@ import path from "path";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 import { codeEmail, welcomeEmail } from "./signup-emails";
+import { COUNTRY_BY_ISO, normalizePhone } from "./src/data/countries";
 import Stripe from "stripe";
 import { createServer as createViteServer } from "vite";
 
@@ -94,6 +95,21 @@ const hashCode = (email: string, code: string) =>
   crypto.createHash("sha256").update(`${email}:${code}`).digest("hex");
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254;
+/** A person's name: at least one letter, at most 50 characters, no markup or e-mail characters; "" if not valid. */
+const cleanName = (v: unknown) => {
+  if (typeof v !== "string") return "";
+  const s = v.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+  return s.length <= 50 && !/[<>{}\[\]\\/@]/.test(s) && /\p{L}/u.test(s) ? s : "";
+};
+/** "+62", "812…" style input → E.164 ("+62812…"), or "" if it can't be a phone number for that country. */
+const toE164 = (iso: unknown, phone: unknown) => {
+  const c = typeof iso === "string" ? COUNTRY_BY_ISO[iso.toUpperCase()] : undefined;
+  if (!c || typeof phone !== "string") return "";
+  const digits = phone.replace(/\D/g, "");
+  const national = digits.startsWith(c.dial) ? digits.slice(c.dial.length) : digits;
+  const n = normalizePhone(c.dial, national);
+  return n ? `+${c.dial}${n}` : "";
+};
 // The visitor's IP, as the proxy in front of us reports it (see "trust proxy" below).
 const clientIp = (req: express.Request) => String(req.ip || "unknown");
 const pickLang = (v: unknown) => (v === "id" ? "id" : "en");
@@ -354,7 +370,7 @@ async function startServer() {
     app.get("/dev/emails/:name", (req, res) => {
       const lang = req.query.lang === "id" ? "id" : "en";
       const site = `${req.protocol}://${req.get("host")}`;
-      const mail = req.params.name === "welcome" ? welcomeEmail(lang, "manager@resort.com", site) : codeEmail(lang, "482913", site);
+      const mail = req.params.name === "welcome" ? welcomeEmail(lang, "manager@resort.com", site, "Putu") : codeEmail(lang, "482913", site, "Putu");
       if (req.query.format === "text") res.type("text/plain").send(`Subject: ${mail.subject}\n\n${mail.text}`);
       else res.type("html").send(mail.html);
     });
@@ -384,9 +400,10 @@ async function startServer() {
       return;
     }
 
+    const firstName = cleanName(req.body?.first_name);
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
     signupCodes.set(email, { hash: hashCode(email, code), expires: Date.now() + CODE_TTL, sentAt: Date.now(), tries: 0 });
-    const mail = codeEmail(lang, code);
+    const mail = codeEmail(lang, code, undefined, firstName || undefined);
     const sent = await sendEmail(email, mail.subject, mail.text, undefined, mail.html);
     if (!sent && isProduction) {
       signupCodes.delete(email);
@@ -445,6 +462,14 @@ async function startServer() {
       return;
     }
     const email = session.email;
+    const firstName = cleanName(req.body?.first_name);
+    const lastName = cleanName(req.body?.last_name);
+    const phoneCountry = typeof req.body?.phone_country === "string" ? req.body.phone_country.toUpperCase() : "";
+    const phone = toE164(phoneCountry, req.body?.phone);
+    if (!firstName || !phone) {
+      res.status(400).json({ error: "invalid_details" });
+      return;
+    }
 
     const apiUrl = (process.env.CRS_API_URL || "").replace(/\/$/, "");
     if (!apiUrl) {
@@ -459,7 +484,16 @@ async function startServer() {
         const crsRes = await fetch(`${apiUrl}/user/sign-up`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Signup-Key": process.env.CRS_SIGNUP_KEY || "" },
-          body: JSON.stringify({ email, password, language_preference: lang === "id" ? "indo" : "en", email_verified: true }),
+          body: JSON.stringify({
+            email,
+            password,
+            first_name: firstName,
+            last_name: lastName,
+            phone,
+            phone_country: phoneCountry,
+            language_preference: lang === "id" ? "indo" : "en",
+            email_verified: true,
+          }),
           signal: AbortSignal.timeout(10_000), // the customer is waiting on a spinner
         });
         const data: any = await crsRes.json().catch(() => ({}));
@@ -482,14 +516,17 @@ async function startServer() {
 
     signupTokens.delete(token);
     console.log(`[Signup] Account created for ${email}`);
-    const welcome = welcomeEmail(lang, email);
+    const welcome = welcomeEmail(lang, email, undefined, firstName);
     await sendEmail(email, welcome.subject, welcome.text, "sales@zleeperglobal.com", welcome.html);
     await notifySales(
-      `[New free account] ${email}`,
+      `[New free account] ${[firstName, lastName].join(" ").trim()} · ${email}`,
       [
         "A new customer created a free Zleeper account (email verified). They can log in to the CRS now.",
         "",
+        `Name: ${[firstName, lastName].join(" ").trim()}`,
         `Email: ${email}`,
+        `Phone: ${phone} (${COUNTRY_BY_ISO[phoneCountry]?.name || phoneCountry})`,
+        `WhatsApp: https://wa.me/${phone.slice(1)}`,
         `Language: ${lang === "id" ? "Bahasa Indonesia" : "English"}`,
         "",
         "Reach out to help them set up their first property.",
