@@ -105,7 +105,7 @@ export const site = {
     noCountry: 'No country found',
     countryLabel: 'Country code',
     emailLabel: 'Email address',
-    phEmail: 'e.g. manager@resort.com',
+    phEmail: 'e.g. manager@yourhotel.com',
     sendCode: 'Send verification code',
     sending: 'Sending code...',
     codeTitle: 'Check your email',

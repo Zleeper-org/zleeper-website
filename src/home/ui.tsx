@@ -37,6 +37,13 @@ export type KoalaMood = 'happy' | 'sleepy' | 'wow';
 /** Zleeper's koala, drawn flat so it can sit on stickers and change mood. */
 export const Koala: React.FC<{ mood?: KoalaMood; className?: string }> = ({ mood = 'happy', className = 'w-12 h-12' }) => (
   <svg viewBox="0 0 120 110" className={className} aria-hidden="true">
+    <KoalaFace mood={mood} />
+  </svg>
+);
+
+/** The koala's head as SVG shapes in a 120×110 box, to draw inside other SVGs. */
+export const KoalaFace: React.FC<{ mood?: KoalaMood }> = ({ mood = 'happy' }) => (
+  <>
     <g stroke="#0a1f44" strokeWidth="5" strokeLinejoin="round">
       <circle cx="24" cy="34" r="21" fill="#9aa3b5" />
       <circle cx="96" cy="34" r="21" fill="#9aa3b5" />
@@ -67,7 +74,7 @@ export const Koala: React.FC<{ mood?: KoalaMood; className?: string }> = ({ mood
     ) : (
       <path d="M53 89 q7 5 14 0" stroke="#0a1f44" strokeWidth="3.5" fill="none" strokeLinecap="round" />
     )}
-  </svg>
+  </>
 );
 
 export interface Channel {

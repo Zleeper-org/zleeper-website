@@ -106,7 +106,7 @@ export const site: SiteCopy = {
     noCountry: 'Negara tidak ditemukan',
     countryLabel: 'Kode negara',
     emailLabel: 'Alamat email',
-    phEmail: 'mis. manager@resort.com',
+    phEmail: 'mis. manager@yourhotel.com',
     sendCode: 'Kirim kode verifikasi',
     sending: 'Mengirim kode...',
     codeTitle: 'Cek email Anda',

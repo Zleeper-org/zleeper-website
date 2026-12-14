@@ -109,6 +109,7 @@ const en = {
     hub: 'Zleeper',
   },
   zleepi: {
+    "hi": "Hi! I'm Zleepi 👋",
     "tag": "AI assistant",
     "k1": "Meet Zleepi,",
     "k2": "your AI assistant.",
@@ -318,6 +319,7 @@ const id: HomeCopy = {
     hub: 'Zleeper',
   },
   zleepi: {
+    "hi": "Halo! Aku Zleepi 👋",
     "tag": "Asisten AI",
     "k1": "Kenalan dengan Zleepi,",
     "k2": "asisten AI Anda.",

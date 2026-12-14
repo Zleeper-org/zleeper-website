@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView } from 'motion/react';
 import { Koala, StickerHeading } from './ui';
 import { useHomeCopy } from './copy';
+import { ZleepiFlight } from './FlyingZleepi';
 
 const MODE_STYLE = [
   { bg: 'bg-zmint', icon: 'school' },
@@ -146,16 +147,19 @@ export const ZleepiSection: React.FC<{ onStart: () => void }> = ({ onStart }) =>
   const c = useHomeCopy().zleepi;
   const a = c.auto;
   return (
-    <section id="zleepi" className="relative py-16 sm:py-24 bg-white dots-ink border-b-[3px] border-ink scroll-mt-20">
+    <section id="zleepi" className="relative overflow-x-clip py-16 sm:py-24 bg-white dots-ink border-b-[3px] border-ink scroll-mt-20">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
         {/* ── Zleepi, the assistant ── */}
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+        <div className="relative grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+          <ZleepiFlight hi={c.hi} />
           <div>
-            <span className="inline-flex items-center gap-1.5 bg-ink text-white rounded-lg px-2.5 py-1 text-[12px] font-extrabold tracking-wide">
-              <span className="material-symbols-outlined text-[16px] text-zmoon">auto_awesome</span>
-              {c.tag}
-            </span>
-            <StickerHeading lead={c.k1} pop={c.k2} className="mt-4" />
+            <div className="relative">
+              <span className="inline-flex items-center gap-1.5 bg-ink text-white rounded-lg px-2.5 py-1 text-[12px] font-extrabold tracking-wide">
+                <span className="material-symbols-outlined text-[16px] text-zmoon">auto_awesome</span>
+                {c.tag}
+              </span>
+              <StickerHeading lead={c.k1} pop={c.k2} className="mt-4" />
+            </div>
             <p className="mt-5 max-w-[560px] text-ink/70 text-[16px] sm:text-[18px] font-medium leading-relaxed">{c.sub}</p>
             <div className="mt-8 space-y-3">
               {c.modes.map((m, i) => (

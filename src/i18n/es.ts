@@ -103,6 +103,7 @@ export const home: HomeCopy = {
     hub: 'Zleeper',
   },
   zleepi: {
+    "hi": "¡Hola! Soy Zleepi 👋",
     "tag": "Asistente de IA",
     "k1": "Conozca a Zleepi,",
     "k2": "su asistente de IA.",
@@ -314,7 +315,7 @@ export const site: SiteCopy = {
     noCountry: 'No se encontró ningún país',
     countryLabel: 'Prefijo del país',
     emailLabel: 'Correo electrónico',
-    phEmail: 'p. ej. manager@resort.com',
+    phEmail: 'p. ej. manager@yourhotel.com',
     sendCode: 'Enviar código de verificación',
     sending: 'Enviando código...',
     codeTitle: 'Revise su correo',

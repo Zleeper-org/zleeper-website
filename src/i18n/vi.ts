@@ -103,6 +103,7 @@ export const home: HomeCopy = {
     hub: 'Zleeper',
   },
   zleepi: {
+    "hi": "Xin chào! Mình là Zleepi 👋",
     "tag": "Trợ lý AI",
     "k1": "Làm quen với Zleepi,",
     "k2": "trợ lý AI của bạn.",
@@ -314,7 +315,7 @@ export const site: SiteCopy = {
     noCountry: 'Không tìm thấy quốc gia',
     countryLabel: 'Mã quốc gia',
     emailLabel: 'Địa chỉ email',
-    phEmail: 'vd. manager@resort.com',
+    phEmail: 'vd. manager@yourhotel.com',
     sendCode: 'Gửi mã xác minh',
     sending: 'Đang gửi mã...',
     codeTitle: 'Kiểm tra email của bạn',
