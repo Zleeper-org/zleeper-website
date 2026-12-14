@@ -108,6 +108,83 @@ const en = {
     hide: 'Hide the list',
     hub: 'Zleeper',
   },
+  zleepi: {
+    "tag": "AI assistant",
+    "k1": "Meet Zleepi,",
+    "k2": "your AI assistant.",
+    "sub": "Zleepi lives inside Zleeper CRS. Ask in your own words and your own language: it shows you how, does the work for you, and finds ways to fill more rooms. It always checks with you before it changes anything.",
+    "modes": [
+      {
+        "title": "Show me how",
+        "text": "Clear answers about any screen, from rate plans to room mapping."
+      },
+      {
+        "title": "Do it for me",
+        "text": "Sets special prices, stops sales, blocks rooms, and sets up your rooms and rates from a chat."
+      },
+      {
+        "title": "Give me ideas",
+        "text": "Spots quiet nights ahead and suggests how to fill them."
+      }
+    ],
+    "langs": "Chats in 10 languages",
+    "chat": {
+      "status": "Online",
+      "you1": "Set a special price for Christmas Eve on the Deluxe room",
+      "z1": "Here's the change. Shall I save it?",
+      "cardTitle": "Custom rate",
+      "cardPlan": "Deluxe · Room Only · 24 Dec",
+      "cardNote": "per night",
+      "from": "$85",
+      "to": "$110",
+      "confirm": "Save it",
+      "saved": "Saved. Live on your connected channels.",
+      "you2": "Who's arriving tomorrow?",
+      "z2": "3 arrivals tomorrow: Sari (Deluxe, 2 nights), Tom & Emma (Villa, 4 nights), Kenji (Superior, 1 night)."
+    },
+    "auto": {
+      "badge": "Zleepi Autopilot",
+      "title": "Let Zleepi run your property while you focus on your guests.",
+      "text": "Turn on the work you want Zleepi to take over. It works around the clock inside the limits you set, and shows you every move it makes.",
+      "live": "Live",
+      "soon": "Coming soon",
+      "sp": {
+        "name": "Smart pricing",
+        "text": "Raises and lowers your room rates with demand, reservation pace, occupancy and the market, to earn the most from every night."
+      },
+      "limits": {
+        "bottom": "Bottom",
+        "base": "Base",
+        "max": "Max"
+      },
+      "safe": [
+        "Never below your bottom price or above your maximum",
+        "Checks three times a day and whenever reservations come in",
+        "Leaves prices you set by hand and stop sells alone",
+        "Pause or turn it off any time"
+      ],
+      "nextTitle": "Next on Autopilot",
+      "next": [
+        {
+          "name": "Guest communication",
+          "text": "Answers guest messages and sends check-in details."
+        },
+        {
+          "name": "Upselling agent",
+          "text": "Offers upgrades, early check-in and late check-out."
+        },
+        {
+          "name": "Cancellation recovery",
+          "text": "Re-sells cancelled nights fast, at the right price."
+        },
+        {
+          "name": "Channel optimisation",
+          "text": "Puts your rooms where they earn the most after commission."
+        }
+      ]
+    },
+    "cta": "Try Zleepi free"
+  },
   audience: {
     k1: 'Who is',
     k2: 'Zleeper for?',
@@ -239,6 +316,83 @@ const id: HomeCopy = {
     browse: 'Lihat semua channel',
     hide: 'Sembunyikan daftar',
     hub: 'Zleeper',
+  },
+  zleepi: {
+    "tag": "Asisten AI",
+    "k1": "Kenalan dengan Zleepi,",
+    "k2": "asisten AI Anda.",
+    "sub": "Zleepi ada di dalam Zleeper CRS. Tanya dengan kata-kata dan bahasa Anda sendiri: Zleepi menunjukkan caranya, mengerjakannya untuk Anda, dan mencari cara mengisi lebih banyak kamar. Zleepi selalu bertanya dulu sebelum mengubah apa pun.",
+    "modes": [
+      {
+        "title": "Tunjukkan caranya",
+        "text": "Jawaban jelas tentang setiap halaman, dari rate plan sampai room mapping."
+      },
+      {
+        "title": "Kerjakan untuk saya",
+        "text": "Mengatur harga khusus, stop sell, memblokir kamar, dan menyiapkan kamar serta harga lewat chat."
+      },
+      {
+        "title": "Beri saya ide",
+        "text": "Melihat malam-malam sepi ke depan dan menyarankan cara mengisinya."
+      }
+    ],
+    "langs": "Bisa chat dalam 10 bahasa",
+    "chat": {
+      "status": "Online",
+      "you1": "Atur harga khusus untuk malam Natal di kamar Deluxe",
+      "z1": "Ini perubahannya. Simpan sekarang?",
+      "cardTitle": "Harga khusus",
+      "cardPlan": "Deluxe · Room Only · 24 Des",
+      "cardNote": "per malam",
+      "from": "$85",
+      "to": "$110",
+      "confirm": "Simpan",
+      "saved": "Tersimpan. Langsung aktif di channel yang terhubung.",
+      "you2": "Siapa yang datang besok?",
+      "z2": "3 tamu datang besok: Sari (Deluxe, 2 malam), Tom & Emma (Villa, 4 malam), Kenji (Superior, 1 malam)."
+    },
+    "auto": {
+      "badge": "Zleepi Autopilot",
+      "title": "Biarkan Zleepi menjalankan properti Anda, sementara Anda fokus pada tamu.",
+      "text": "Nyalakan pekerjaan yang ingin Anda serahkan ke Zleepi. Zleepi bekerja 24 jam dalam batas yang Anda tentukan, dan menunjukkan setiap langkahnya.",
+      "live": "Aktif",
+      "soon": "Segera hadir",
+      "sp": {
+        "name": "Smart pricing",
+        "text": "Menaikkan dan menurunkan harga kamar sesuai permintaan, laju reservasi, okupansi, dan pasar, agar setiap malam menghasilkan pendapatan terbaik."
+      },
+      "limits": {
+        "bottom": "Terendah",
+        "base": "Dasar",
+        "max": "Maks"
+      },
+      "safe": [
+        "Tidak pernah di bawah harga terendah atau di atas harga maksimum Anda",
+        "Mengecek tiga kali sehari dan setiap ada reservasi baru",
+        "Tidak mengubah harga yang Anda atur sendiri dan stop sell",
+        "Jeda atau matikan kapan saja"
+      ],
+      "nextTitle": "Berikutnya di Autopilot",
+      "next": [
+        {
+          "name": "Komunikasi tamu",
+          "text": "Menjawab pesan tamu dan mengirim info check-in."
+        },
+        {
+          "name": "Agen upselling",
+          "text": "Menawarkan upgrade kamar, early check-in, dan late check-out."
+        },
+        {
+          "name": "Pemulihan pembatalan",
+          "text": "Menjual kembali malam yang dibatalkan dengan cepat, di harga yang tepat."
+        },
+        {
+          "name": "Optimasi channel",
+          "text": "Menempatkan kamar Anda di channel yang paling menguntungkan setelah komisi."
+        }
+      ]
+    },
+    "cta": "Coba Zleepi gratis"
   },
   audience: {
     k1: 'Zleeper',

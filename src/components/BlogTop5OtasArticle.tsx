@@ -1096,7 +1096,7 @@ export const BlogTop5OtasArticle: React.FC<BlogTop5OtasArticleProps> = ({
               Ready to Expand Across Australia & Southeast Asia?
             </h2>
             <p className="text-sm sm:text-base text-white/90 leading-relaxed">
-              Connect Booking.com, Agoda, Airbnb, Traveloka, and Tiket.com with Zleeper. Enjoy 2-way instant synchronization from $20/month for hotels & resorts (1–4 rooms) and $14/month for villas (1–2 rooms), and it’s free to start.
+              Connect Booking.com, Agoda, Airbnb, Traveloka, and Tiket.com with Zleeper. Enjoy 2-way instant synchronization from $20/month for hotels & motels (1–3 rooms) and $15/month for villas (1–2 rooms), and it’s free to start.
             </p>
           </div>
 
@@ -1117,7 +1117,7 @@ export const BlogTop5OtasArticle: React.FC<BlogTop5OtasArticleProps> = ({
           </div>
 
           <p className="text-[11px] text-white/80 relative z-10">
-            No credit card required for onboarding setup • Hotels from $20/mo · Villas from $14/mo • Cancel anytime in 1 click
+            No credit card required for onboarding setup • Hotels from $20/mo · Villas from $15/mo • Cancel anytime in 1 click
           </p>
         </section>
 

@@ -5,6 +5,7 @@ import { HeroSync } from './home/HeroSync';
 import { ChannelTicker, FeatureBento } from './home/FeatureBento';
 import { ChannelMetro } from './home/ChannelMetro';
 import { NightShift } from './home/NightShift';
+import { ZleepiSection } from './home/ZleepiSection';
 import { Audience } from './home/Audience';
 import { Testimonials } from './components/Testimonials';
 import { Pricing } from './components/Pricing';
@@ -454,6 +455,8 @@ export function App() {
               <ChannelMetro onAsk={scrollToDemo} />
 
               <NightShift />
+
+              <ZleepiSection onStart={() => handleOpenSignUp()} />
 
               <Audience onStartTrial={() => handleOpenSignUp()} />
 

@@ -385,7 +385,7 @@ export const BlogWhatIsArticle: React.FC<BlogWhatIsArticleProps> = ({
     { title: 'Instant Error Alerts & Audit Logs', desc: 'Transparent logs showing exact sync timestamps and instant connectivity status.' },
     { title: 'Clean, Modern User Interface', desc: 'Fast, responsive interface that your front desk staff can master in minutes.' },
     { title: 'Dedicated Regional Support', desc: 'Local time-zone assistance in Australia and Southeast Asia with responsive onboarding experts.' },
-    { title: 'Transparent Pricing', desc: 'Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room). No hidden commissions or long-term contracts.' },
+    { title: 'Transparent Pricing', desc: 'Hotel / Motel: $20/month for 1–3 rooms (+$5 per extra room) · Villa: $15/month for 1–2 rooms (+$6 per extra room). No hidden commissions or long-term contracts.' },
   ];
 
   const faqs = [
@@ -1036,7 +1036,7 @@ export const BlogWhatIsArticle: React.FC<BlogWhatIsArticleProps> = ({
                     Why Hotels Should Use a Channel Manager: 10 Reasons
                   </h4>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                    10 proven drivers for boutique hotels, pricing from $20/month for hotels & resorts (1–4 rooms) and $14/month for villas (1–2 rooms), and operational ROI.
+                    10 proven drivers for boutique hotels, pricing from $20/month for hotels & motels (1–3 rooms) and $15/month for villas (1–2 rooms), and operational ROI.
                   </p>
                 </div>
               </div>

@@ -13,45 +13,33 @@ interface SignUpPageProps {
   initialPropertyType?: 'hotel' | 'villa';
 }
 
+/** Current prices (USD per month). Hotels: $20 for 1–3 rooms, +$5 per extra room. Villas: $15 for 1–2 units, +$6 per extra unit. */
+export const PRICES = {
+  hotel: { base: 20, baseRooms: 3, extra: 5 },
+  villa: { base: 15, baseRooms: 2, extra: 6 },
+} as const;
+
 export const getPricingDetails = (type: 'hotel' | 'villa', roomCount: number) => {
   const count = Math.max(1, Math.floor(roomCount || 1));
-  if (type === 'villa') {
-    // Villa: 1-2 rooms = $14/month. Extra rooms after 2 = +$7/room/month
-    const monthlyTotal = count <= 2 ? 14 : 14 + (count - 2) * 7;
-    return {
-      propertyType: 'villa' as const,
-      typeName: 'Villa / Vacation Rental',
-      baseTierLabel: '1–2 Rooms Base Tier ($14/mo)',
-      baseRooms: 2,
-      basePrice: 14,
-      extraRoomRate: 7,
-      monthlyTotal,
-      perRoomNote: count <= 2
-        ? '$14.00 / month (1–2 Rooms Base Tier)'
-        : `$14 base (1–2 rms) + $${(count - 2) * 7} for extra rooms ($7/room) = $${monthlyTotal}.00 / month`,
-      summaryRate: count <= 2
-        ? '$14.00 USD / month (Base 1–2 Rooms)'
-        : `$${monthlyTotal}.00 USD / mo ($14 base + $${(count - 2) * 7} for extra rooms)`,
-    };
-  } else {
-    // Hotel: 1-4 rooms = $20/month. Extra rooms after 4 = +$5/room/month
-    const monthlyTotal = count <= 4 ? 20 : 20 + (count - 4) * 5;
-    return {
-      propertyType: 'hotel' as const,
-      typeName: 'Hotel / Resort',
-      baseTierLabel: '1–4 Rooms Base Tier ($20/mo)',
-      baseRooms: 4,
-      basePrice: 20,
-      extraRoomRate: 5,
-      monthlyTotal,
-      perRoomNote: count <= 4
-        ? '$20.00 / month (1–4 Rooms Base Tier)'
-        : `$20 base (1–4 rms) + $${(count - 4) * 5} for extra rooms ($5/room) = $${monthlyTotal}.00 / month`,
-      summaryRate: count <= 4
-        ? '$20.00 USD / month (Base 1–4 Rooms)'
-        : `$${monthlyTotal}.00 USD / mo ($20 base + $${(count - 4) * 5} for extra rooms)`,
-    };
-  }
+  const p = PRICES[type];
+  const extraRooms = Math.max(0, count - p.baseRooms);
+  const monthlyTotal = p.base + extraRooms * p.extra;
+  const tier = `1–${p.baseRooms} Rooms`;
+  return {
+    propertyType: type,
+    typeName: type === 'villa' ? 'Villa / Vacation Rental' : 'Hotel / Motel',
+    baseTierLabel: `${tier} Base Tier ($${p.base}/mo)`,
+    baseRooms: p.baseRooms,
+    basePrice: p.base,
+    extraRoomRate: p.extra,
+    monthlyTotal,
+    perRoomNote: extraRooms === 0
+      ? `$${p.base}.00 / month (${tier} Base Tier)`
+      : `$${p.base} base (1–${p.baseRooms} rms) + $${extraRooms * p.extra} for extra rooms ($${p.extra}/room) = $${monthlyTotal}.00 / month`,
+    summaryRate: extraRooms === 0
+      ? `$${p.base}.00 USD / month (Base ${tier})`
+      : `$${monthlyTotal}.00 USD / mo ($${p.base} base + $${extraRooms * p.extra} for extra rooms)`,
+  };
 };
 
 

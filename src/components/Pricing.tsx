@@ -15,7 +15,7 @@ export const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
   const [unitCount, setUnitCount] = useState<number>(18);
 
   // Same pricing as the sign-up page:
-  // Hotels: $20/mo for 1–4 rooms, +$5 per extra room. Villas: $14/mo for 1–2 units, +$7 per extra unit.
+  // Hotels: $20/mo for 1–3 rooms, +$5 per extra room. Villas: $15/mo for 1–2 units, +$6 per extra unit.
   const hotelMonthly = getPricingDetails('hotel', unitCount).monthlyTotal;
   const vrMonthly = getPricingDetails('villa', unitCount).monthlyTotal;
 
@@ -25,12 +25,14 @@ export const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
 
   // Shared core features for Channel Manager & FOS
   const coreFeatures = [
-    { title: 'Instant 2-Way OTA Sync', desc: 'Sub-30s sync for Booking.com, Airbnb, Expedia & Agoda' },
-    { title: 'Zero Overbooking Guarantee', desc: 'Automated real-time inventory locks across all channels' },
-    { title: 'Front Office System (FOS Grid)', desc: 'Master calendar, walk-in management & fast check-in/out' },
-    { title: 'Zero-Commission Direct Booking Engine', desc: 'Accept direct website bookings with 0% commission' },
-    { title: 'Unlimited Users & Terminals', desc: 'No per-seat charges for front desk staff or managers' },
-    { title: 'Free 1-on-1 Setup & Data Migration', desc: 'Zero setup fees & full assistance bringing existing bookings' },
+    { title: 'Every channel, one calendar', desc: 'Booking.com, Agoda, Airbnb, Traveloka and 300+ more, synced both ways' },
+    { title: 'No double reservations', desc: 'A reservation on one channel closes the room on all the others' },
+    { title: 'Front desk made easy', desc: 'Walk-ins, check-in, check-out and room blocks in one calendar' },
+    { title: 'Your own Booking engine', desc: 'Take direct reservations on your website, with 0% commission' },
+    { title: 'See your profit', desc: 'Revenue by channel, expenses and monthly profit' },
+    { title: 'Zleepi AI assistant', desc: 'Ask in your language: it sets prices, blocks rooms and finds ideas. Daily allowance included' },
+    { title: 'Smart pricing on Autopilot', desc: 'Rates that follow demand, always inside the limits you set' },
+    { title: 'Free setup help, unlimited users', desc: 'We set it up with you. Your whole team, no contract' },
   ];
 
   const features = t.pricing.coreFeatures || coreFeatures;
@@ -82,7 +84,7 @@ export const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
               <span className="font-display text-[22px] font-extrabold text-ink">${hotelMonthly}{S.signup.mo}</span>
             </div>
             <div className="bg-white stk-sm rounded-xl p-3">
-              <span className="text-[11px] text-ink/60 uppercase font-extrabold block">{t.pricing.vrTitle} ($14 + $7/{S.pricing.perUnit})</span>
+              <span className="text-[11px] text-ink/60 uppercase font-extrabold block">{t.pricing.vrTitle} ($15 + $6/{S.pricing.perUnit})</span>
               <span className="font-display text-[22px] font-extrabold text-ink">${vrMonthly}{S.signup.mo}</span>
             </div>
             <div className="col-span-2 sm:col-span-1 bg-zmint stk-sm rounded-xl p-3 -rotate-1">
@@ -104,13 +106,13 @@ export const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
             <div className="p-6 sm:p-8 flex flex-col flex-1">
               <div className="flex items-baseline gap-2">
                 <span className="font-display text-[56px] sm:text-[68px] font-extrabold text-ink leading-none">$20</span>
-                <span className="text-ink/60 font-bold text-[16px]">{t.pricing.perRoomMo || '/ mo for 1–4 rooms'}</span>
+                <span className="text-ink/60 font-bold text-[16px]">{t.pricing.perRoomMo || '/ mo for 1–3 rooms'}</span>
               </div>
               <p className="mt-2 text-[13px] font-extrabold text-zblue">{t.pricing.hotelMinMax || '+$5/mo for each extra room'}</p>
               <p className="mt-1 mb-6 text-[13px] text-ink/60 font-medium">{t.pricing.hotelsDesc}</p>
               <FeatureList />
               <button
-                onClick={() => onSelectPlan('Hotel / Resort', hotelMonthly)}
+                onClick={() => onSelectPlan('Hotel / Motel', hotelMonthly)}
                 className="stk-btn w-full py-3.5 bg-zblue text-white rounded-xl font-extrabold text-[15px]"
               >
                 {t.pricing.startTrial}
@@ -130,10 +132,10 @@ export const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
             </div>
             <div className="p-6 sm:p-8 flex flex-col flex-1">
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-[56px] sm:text-[68px] font-extrabold text-white leading-none">$14</span>
+                <span className="font-display text-[56px] sm:text-[68px] font-extrabold text-white leading-none">$15</span>
                 <span className="text-white/60 font-bold text-[16px]">{t.pricing.perUnitMo || '/ mo for 1–2 units'}</span>
               </div>
-              <p className="mt-2 text-[13px] font-extrabold text-zmoon">{t.pricing.vrMin || '+$7/mo for each extra unit'}</p>
+              <p className="mt-2 text-[13px] font-extrabold text-zmoon">{t.pricing.vrMin || '+$6/mo for each extra unit'}</p>
               <p className="mt-1 mb-6 text-[13px] text-white/60 font-medium">{t.pricing.vrDesc}</p>
               <FeatureList dark />
               <button

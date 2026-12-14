@@ -102,6 +102,83 @@ export const home: HomeCopy = {
     hide: 'Masquer la liste',
     hub: 'Zleeper',
   },
+  zleepi: {
+    "tag": "Assistant IA",
+    "k1": "Voici Zleepi,",
+    "k2": "votre assistant IA.",
+    "sub": "Zleepi est intégré à Zleeper CRS. Posez vos questions avec vos mots et dans votre langue : il vous montre comment faire, le fait pour vous et trouve des idées pour remplir plus de chambres. Il vous demande toujours avant de modifier quoi que ce soit.",
+    "modes": [
+      {
+        "title": "Montre-moi comment",
+        "text": "Des réponses claires sur chaque écran, des plans tarifaires au mapping des chambres."
+      },
+      {
+        "title": "Fais-le pour moi",
+        "text": "Fixe des prix spéciaux, arrête les ventes, bloque des chambres et configure chambres et tarifs depuis le chat."
+      },
+      {
+        "title": "Donne-moi des idées",
+        "text": "Repère les nuits creuses à venir et propose comment les remplir."
+      }
+    ],
+    "langs": "Parle 10 langues",
+    "chat": {
+      "status": "En ligne",
+      "you1": "Mets un prix spécial pour le réveillon de Noël sur la chambre Deluxe",
+      "z1": "Voici la modification. Je l’enregistre ?",
+      "cardTitle": "Tarif personnalisé",
+      "cardPlan": "Deluxe · Chambre seule · 24 déc.",
+      "cardNote": "par nuit",
+      "from": "85 $",
+      "to": "110 $",
+      "confirm": "Enregistrer",
+      "saved": "Enregistré. En ligne sur vos canaux connectés.",
+      "you2": "Qui arrive demain ?",
+      "z2": "3 arrivées demain : Sari (Deluxe, 2 nuits), Tom & Emma (Villa, 4 nuits), Kenji (Supérieure, 1 nuit)."
+    },
+    "auto": {
+      "badge": "Zleepi Autopilot",
+      "title": "Laissez Zleepi gérer votre établissement pendant que vous vous occupez de vos clients.",
+      "text": "Activez les tâches que vous voulez confier à Zleepi. Il travaille jour et nuit dans les limites que vous fixez et vous montre chacune de ses actions.",
+      "live": "Actif",
+      "soon": "Bientôt",
+      "sp": {
+        "name": "Tarification intelligente",
+        "text": "Augmente et baisse vos tarifs selon la demande, le rythme des réservations, l’occupation et le marché, pour tirer le meilleur de chaque nuit."
+      },
+      "limits": {
+        "bottom": "Plancher",
+        "base": "Base",
+        "max": "Max"
+      },
+      "safe": [
+        "Jamais sous votre prix plancher ni au-dessus de votre maximum",
+        "Vérifie trois fois par jour et à chaque nouvelle réservation",
+        "Ne touche pas aux prix fixés à la main ni aux arrêts de vente",
+        "Mettez en pause ou désactivez à tout moment"
+      ],
+      "nextTitle": "Bientôt sur Autopilot",
+      "next": [
+        {
+          "name": "Communication clients",
+          "text": "Répond aux messages et envoie les infos d’arrivée."
+        },
+        {
+          "name": "Agent de vente additionnelle",
+          "text": "Propose surclassements, arrivée anticipée et départ tardif."
+        },
+        {
+          "name": "Récupération des annulations",
+          "text": "Revend vite les nuits annulées, au bon prix."
+        },
+        {
+          "name": "Optimisation des canaux",
+          "text": "Place vos chambres là où elles rapportent le plus après commission."
+        }
+      ]
+    },
+    "cta": "Essayer Zleepi gratuitement"
+  },
   audience: {
     k1: 'Zleeper,',
     k2: 'c’est pour qui ?',
@@ -293,21 +370,23 @@ export const site: SiteCopy = {
 
 export const extra: TranslationExtra = {
   pricing: {
-    hotelCardBadge: 'Boutique et commercial',
-    vrCardBadge: 'Multi-logements et villas',
-    perRoomMo: '/ mois pour 1–4 chambres',
+    hotelCardBadge: 'Hôtels, motels et maisons d’hôtes',
+    vrCardBadge: 'Villas et locations de vacances',
+    perRoomMo: '/ mois pour 1–3 chambres',
     perUnitMo: '/ mois pour 1–2 logements',
     hotelMinMax: '+5 $/mois par chambre en plus',
-    vrMin: '+7 $/mois par logement en plus',
+    vrMin: '+6 $/mois par logement en plus',
     estSavings: 'Économies mensuelles estimées',
-    coreFeaturesHeader: 'Channel manager et réception complets :',
+    coreFeaturesHeader: 'Tout compris, sans option payante :',
     coreFeatures: [
-      { title: 'Synchronisation immédiate avec les OTA', desc: 'Moins de 30 secondes avec Booking.com, Airbnb, Expedia et Agoda' },
-      { title: 'Fini les surréservations', desc: 'Les disponibilités sont bloquées aussitôt sur tous les canaux' },
-      { title: 'Système de réception', desc: 'Calendrier principal, clients de passage et check-in/out rapide' },
-      { title: 'Moteur de réservation sans commission', desc: 'Réservations directes sur votre site, 0 % de commission' },
-      { title: 'Utilisateurs et postes illimités', desc: 'Aucun coût par personne pour la réception ou la direction' },
-      { title: 'Mise en place et migration offertes', desc: 'Aucun frais d’installation et de l’aide pour reprendre vos réservations' },
+      { title: 'Tous les canaux, un calendrier', desc: 'Booking.com, Agoda, Airbnb, Traveloka et plus de 300 autres, synchronisés dans les deux sens' },
+      { title: 'Fini les doubles réservations', desc: 'Une réservation sur un canal ferme la chambre sur tous les autres' },
+      { title: 'Réception simplifiée', desc: 'Clients sans réservation, arrivées, départs et blocages dans un calendrier' },
+      { title: 'Votre propre Booking engine', desc: 'Réservations directes sur votre site, 0 % de commission' },
+      { title: 'Voyez votre bénéfice', desc: 'Revenus par canal, dépenses et bénéfice mensuel' },
+      { title: 'Assistant IA Zleepi', desc: 'Demandez dans votre langue : il fixe les prix, bloque des chambres et propose des idées. Quota quotidien inclus' },
+      { title: 'Tarification intelligente avec Autopilot', desc: 'Des tarifs qui suivent la demande, toujours dans vos limites' },
+      { title: 'Aide à l’installation gratuite, utilisateurs illimités', desc: 'Nous l’installons avec vous. Toute votre équipe, sans engagement' },
     ],
   },
   faq: {

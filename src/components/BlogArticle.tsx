@@ -477,7 +477,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
     },
     {
       q: 'How does Zleeper help hotel owners save money?',
-      a: 'Zleeper eliminates manual labor hours, prevents revenue loss from overbookings and double bookings, and offers transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)) with zero setup fees, and it’s free to start.',
+      a: 'Zleeper eliminates manual labor hours, prevents revenue loss from overbookings and double bookings, and offers transparent pricing (Hotel / Motel: $20/month for 1–3 rooms (+$5 per extra room) · Villa: $15/month for 1–2 rooms (+$6 per extra room)) with zero setup fees, and it’s free to start.',
     },
   ];
 
@@ -826,7 +826,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
                   <p className="text-xs text-white/70">Agoda, Traveloka, and regional OTA connectivity with IDR, SGD, THB, MYR, VND, PHP support.</p>
                 </div>
                 <div className="p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 space-y-1">
-                  <span className="text-lg">⚡ Hotels $20 · Villas $14 / Month</span>
+                  <span className="text-lg">⚡ Hotels $20 · Villas $15 / Month</span>
                   <p className="text-xs text-white/70">Transparent, affordable pricing for independent boutique properties and resorts.</p>
                 </div>
               </div>
