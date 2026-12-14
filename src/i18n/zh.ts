@@ -103,6 +103,7 @@ export const home: HomeCopy = {
     hub: 'Zleeper',
   },
   zleepi: {
+    "hi": "嗨！我是 Zleepi 👋",
     "tag": "AI 助手",
     "k1": "认识 Zleepi，",
     "k2": "您的 AI 助手。",
@@ -314,7 +315,7 @@ export const site: SiteCopy = {
     noCountry: '未找到国家',
     countryLabel: '国家区号',
     emailLabel: '邮箱地址',
-    phEmail: '例如 manager@resort.com',
+    phEmail: '例如 manager@yourhotel.com',
     sendCode: '发送验证码',
     sending: '正在发送...',
     codeTitle: '请查收邮件',
