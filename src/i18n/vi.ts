@@ -102,6 +102,83 @@ export const home: HomeCopy = {
     hide: 'Ẩn danh sách',
     hub: 'Zleeper',
   },
+  zleepi: {
+    "tag": "Trợ lý AI",
+    "k1": "Làm quen với Zleepi,",
+    "k2": "trợ lý AI của bạn.",
+    "sub": "Zleepi có sẵn trong Zleeper CRS. Hỏi bằng lời và ngôn ngữ của bạn: Zleepi chỉ cách làm, làm thay bạn và tìm cách lấp đầy thêm phòng. Zleepi luôn hỏi bạn trước khi thay đổi bất cứ điều gì.",
+    "modes": [
+      {
+        "title": "Chỉ tôi cách làm",
+        "text": "Giải đáp rõ ràng về mọi màn hình, từ gói giá đến ánh xạ phòng."
+      },
+      {
+        "title": "Làm giúp tôi",
+        "text": "Đặt giá đặc biệt, dừng bán, khóa phòng, thiết lập phòng và giá ngay trong khung chat."
+      },
+      {
+        "title": "Gợi ý cho tôi",
+        "text": "Phát hiện những đêm vắng sắp tới và gợi ý cách lấp đầy."
+      }
+    ],
+    "langs": "Trò chuyện bằng 10 ngôn ngữ",
+    "chat": {
+      "status": "Trực tuyến",
+      "you1": "Đặt giá đặc biệt cho đêm Giáng sinh cho phòng Deluxe",
+      "z1": "Đây là thay đổi. Tôi lưu nhé?",
+      "cardTitle": "Giá tùy chỉnh",
+      "cardPlan": "Deluxe · Room Only · 24/12",
+      "cardNote": "mỗi đêm",
+      "from": "$85",
+      "to": "$110",
+      "confirm": "Lưu",
+      "saved": "Đã lưu. Đã cập nhật trên các kênh đã kết nối.",
+      "you2": "Ai đến vào ngày mai?",
+      "z2": "Ngày mai có 3 khách đến: Sari (Deluxe, 2 đêm), Tom & Emma (Villa, 4 đêm), Kenji (Superior, 1 đêm)."
+    },
+    "auto": {
+      "badge": "Zleepi Autopilot",
+      "title": "Để Zleepi vận hành chỗ nghỉ, còn bạn tập trung vào khách.",
+      "text": "Bật những việc bạn muốn giao cho Zleepi. Zleepi làm việc suốt ngày đêm trong giới hạn bạn đặt và cho bạn thấy mọi thay đổi.",
+      "live": "Đang chạy",
+      "soon": "Sắp ra mắt",
+      "sp": {
+        "name": "Định giá thông minh",
+        "text": "Tăng giảm giá phòng theo nhu cầu, tốc độ đặt phòng, công suất và thị trường để mỗi đêm mang lại doanh thu cao nhất."
+      },
+      "limits": {
+        "bottom": "Thấp nhất",
+        "base": "Cơ bản",
+        "max": "Tối đa"
+      },
+      "safe": [
+        "Không bao giờ thấp hơn giá thấp nhất hay cao hơn giá tối đa của bạn",
+        "Kiểm tra ba lần mỗi ngày và mỗi khi có đặt phòng mới",
+        "Giữ nguyên giá bạn tự đặt và lệnh dừng bán",
+        "Tạm dừng hoặc tắt bất cứ lúc nào"
+      ],
+      "nextTitle": "Sắp có trên Autopilot",
+      "next": [
+        {
+          "name": "Giao tiếp với khách",
+          "text": "Trả lời tin nhắn của khách và gửi thông tin nhận phòng."
+        },
+        {
+          "name": "Trợ lý bán thêm",
+          "text": "Đề xuất nâng hạng phòng, nhận phòng sớm và trả phòng muộn."
+        },
+        {
+          "name": "Khôi phục hủy phòng",
+          "text": "Bán lại nhanh những đêm bị hủy với giá phù hợp."
+        },
+        {
+          "name": "Tối ưu kênh",
+          "text": "Đưa phòng lên kênh mang lại lợi nhuận cao nhất sau hoa hồng."
+        }
+      ]
+    },
+    "cta": "Dùng thử Zleepi miễn phí"
+  },
   audience: {
     k1: 'Zleeper',
     k2: 'dành cho ai?',

@@ -102,6 +102,83 @@ export const home: HomeCopy = {
     hide: 'Liste ausblenden',
     hub: 'Zleeper',
   },
+  zleepi: {
+    "tag": "KI-Assistent",
+    "k1": "Das ist Zleepi,",
+    "k2": "Ihr KI-Assistent.",
+    "sub": "Zleepi ist in Zleeper CRS eingebaut. Fragen Sie in Ihren eigenen Worten und Ihrer Sprache: Zleepi zeigt Ihnen, wie es geht, erledigt es für Sie und findet Wege, mehr Zimmer zu füllen. Bevor es etwas ändert, fragt es Sie immer.",
+    "modes": [
+      {
+        "title": "Zeig mir, wie",
+        "text": "Klare Antworten zu jeder Seite, von Ratenplänen bis zum Zimmer-Mapping."
+      },
+      {
+        "title": "Mach das für mich",
+        "text": "Setzt Sonderpreise, stoppt Verkäufe, sperrt Zimmer und richtet Zimmer und Preise im Chat ein."
+      },
+      {
+        "title": "Gib mir Ideen",
+        "text": "Erkennt ruhige Nächte im Voraus und schlägt vor, wie Sie sie füllen."
+      }
+    ],
+    "langs": "Chattet in 10 Sprachen",
+    "chat": {
+      "status": "Online",
+      "you1": "Setz für Heiligabend einen Sonderpreis für das Deluxe-Zimmer",
+      "z1": "Das ist die Änderung. Soll ich sie speichern?",
+      "cardTitle": "Sonderpreis",
+      "cardPlan": "Deluxe · Nur Übernachtung · 24. Dez.",
+      "cardNote": "pro Nacht",
+      "from": "85 $",
+      "to": "110 $",
+      "confirm": "Speichern",
+      "saved": "Gespeichert. Live auf Ihren verbundenen Kanälen.",
+      "you2": "Wer reist morgen an?",
+      "z2": "Morgen reisen 3 an: Sari (Deluxe, 2 Nächte), Tom & Emma (Villa, 4 Nächte), Kenji (Superior, 1 Nacht)."
+    },
+    "auto": {
+      "badge": "Zleepi Autopilot",
+      "title": "Lassen Sie Zleepi Ihr Haus führen, während Sie sich um Ihre Gäste kümmern.",
+      "text": "Schalten Sie die Aufgaben ein, die Zleepi übernehmen soll. Zleepi arbeitet rund um die Uhr innerhalb Ihrer Grenzen und zeigt Ihnen jeden Schritt.",
+      "live": "Aktiv",
+      "soon": "Demnächst",
+      "sp": {
+        "name": "Smart Pricing",
+        "text": "Hebt und senkt Ihre Zimmerpreise nach Nachfrage, Buchungstempo, Auslastung und Markt, damit jede Nacht das Beste bringt."
+      },
+      "limits": {
+        "bottom": "Minimum",
+        "base": "Basis",
+        "max": "Maximum"
+      },
+      "safe": [
+        "Nie unter Ihrem Mindestpreis oder über Ihrem Maximum",
+        "Prüft dreimal täglich und bei jeder neuen Reservierung",
+        "Lässt von Hand gesetzte Preise und Verkaufsstopps unangetastet",
+        "Jederzeit pausieren oder ausschalten"
+      ],
+      "nextTitle": "Bald im Autopilot",
+      "next": [
+        {
+          "name": "Gästekommunikation",
+          "text": "Beantwortet Gästenachrichten und sendet Check-in-Infos."
+        },
+        {
+          "name": "Upselling-Agent",
+          "text": "Bietet Upgrades, frühen Check-in und späten Check-out an."
+        },
+        {
+          "name": "Storno-Rückgewinnung",
+          "text": "Verkauft stornierte Nächte schnell zum richtigen Preis neu."
+        },
+        {
+          "name": "Kanaloptimierung",
+          "text": "Platziert Ihre Zimmer dort, wo sie nach Provision am meisten bringen."
+        }
+      ]
+    },
+    "cta": "Zleepi kostenlos testen"
+  },
   audience: {
     k1: 'Für wen',
     k2: 'ist Zleeper?',
@@ -293,21 +370,23 @@ export const site: SiteCopy = {
 
 export const extra: TranslationExtra = {
   pricing: {
-    hotelCardBadge: 'Boutique & Business',
-    vrCardBadge: 'Mehrere Objekte & Villen',
-    perRoomMo: '/ Monat für 1–4 Zimmer',
+    hotelCardBadge: 'Hotels, Motels & Pensionen',
+    vrCardBadge: 'Villen & Ferienunterkünfte',
+    perRoomMo: '/ Monat für 1–3 Zimmer',
     perUnitMo: '/ Monat für 1–2 Einheiten',
     hotelMinMax: '+5 $/Monat für jedes weitere Zimmer',
-    vrMin: '+7 $/Monat für jede weitere Einheit',
+    vrMin: '+6 $/Monat für jede weitere Einheit',
     estSavings: 'Geschätzte Ersparnis pro Monat',
-    coreFeaturesHeader: 'Kompletter Channel Manager & Rezeption:',
+    coreFeaturesHeader: 'Alles inklusive, keine Zusatzmodule:',
     coreFeatures: [
-      { title: 'Sofortige Synchronisierung mit OTAs', desc: 'Unter 30 Sekunden mit Booking.com, Airbnb, Expedia & Agoda' },
-      { title: 'Schluss mit Überbuchungen', desc: 'Verfügbarkeiten werden sofort auf allen Kanälen gesperrt' },
-      { title: 'Rezeptionssystem', desc: 'Hauptkalender, Laufkundschaft und schneller Check-in/-out' },
-      { title: 'Buchungsmaschine ohne Provision', desc: 'Direktreservierungen auf Ihrer Website mit 0 % Provision' },
-      { title: 'Unbegrenzte Nutzer & Arbeitsplätze', desc: 'Keine Kosten pro Person an Rezeption oder Leitung' },
-      { title: 'Kostenlose Einrichtung & Datenübernahme', desc: 'Keine Einrichtungsgebühr, dazu Hilfe beim Übernehmen Ihrer Reservierungen' },
+      { title: 'Alle Kanäle, ein Kalender', desc: 'Booking.com, Agoda, Airbnb, Traveloka und 300+ weitere, in beide Richtungen synchron' },
+      { title: 'Keine Doppelreservierungen', desc: 'Eine Reservierung auf einem Kanal schließt das Zimmer auf allen anderen' },
+      { title: 'Rezeption leicht gemacht', desc: 'Walk-ins, Check-in, Check-out und Zimmersperren in einem Kalender' },
+      { title: 'Ihre eigene Booking Engine', desc: 'Direktreservierungen auf Ihrer Website, 0 % Provision' },
+      { title: 'Gewinn im Blick', desc: 'Umsatz pro Kanal, Ausgaben und Monatsgewinn' },
+      { title: 'Zleepi KI-Assistent', desc: 'Fragen Sie in Ihrer Sprache: setzt Preise, sperrt Zimmer und liefert Ideen. Tägliches Kontingent inklusive' },
+      { title: 'Smart Pricing mit Autopilot', desc: 'Preise, die der Nachfrage folgen, immer innerhalb Ihrer Grenzen' },
+      { title: 'Kostenlose Einrichtungshilfe, unbegrenzte Nutzer', desc: 'Wir richten es mit Ihnen ein. Ihr ganzes Team, ohne Vertragsbindung' },
     ],
   },
   faq: {

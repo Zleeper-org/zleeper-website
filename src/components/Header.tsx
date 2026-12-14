@@ -99,6 +99,13 @@ export const Header: React.FC<HeaderProps> = ({
               {t.nav.features}
             </a>
             <a
+              className={`text-label-md font-bold transition-colors ${activeNav === 'zleepi' ? 'text-[#0058bc]' : 'text-[#414755] hover:text-[#0058bc]'}`}
+              href="#zleepi"
+              onClick={(e) => handleNavClick(e, 'zleepi')}
+            >
+              Zleepi AI
+            </a>
+            <a
               className={`text-label-md font-bold transition-colors ${activeNav === 'pricing' ? 'text-[#0058bc]' : 'text-[#414755] hover:text-[#0058bc]'}`}
               href="#pricing"
               onClick={(e) => handleNavClick(e, 'pricing')}
@@ -181,6 +188,13 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={(e) => handleNavClick(e, 'features')}
             >
               {t.nav.features}
+            </a>
+            <a
+              className="text-label-md font-bold text-[#414755] hover:text-[#0058bc] py-2 border-b border-gray-100"
+              href="#zleepi"
+              onClick={(e) => handleNavClick(e, 'zleepi')}
+            >
+              Zleepi AI
             </a>
             <a
               className="text-label-md font-bold text-[#414755] hover:text-[#0058bc] py-2 border-b border-gray-100"

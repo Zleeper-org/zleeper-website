@@ -41,7 +41,7 @@ Deploy it the same way as the CRS: one container on the CRS host, reverse-proxie
 | POST | `/api/meta-capi` | Meta Conversions API: only the site's own events (Lead, DemoFormSubmitted, CompleteRegistration, PageView, ViewContent, Contact) |
 
 - **Commands:** `npm ci`, `npm run build`, `npm start` (needs `NODE_ENV=production`).
-- **Pricing shown on the site:** Hotel/Resort $20/mo for 1–4 rooms + $5 per extra room; Villa $14/mo for 1–2 units + $7 per extra unit. Sign-up is free; billing starts when a customer connects a property (CRS, later).
+- **Pricing shown on the site:** Hotel/Resort $20/mo for 1–3 rooms + $5 per extra room; Villa $15/mo for 1–2 units + $6 per extra unit. Sign-up is free; billing starts when a customer connects a property (CRS, later).
 
 > Stripe and Meta tracking will be reworked later. Deploy them as they are for now.
 
