@@ -5,6 +5,7 @@ import { HeroSync } from './home/HeroSync';
 import { ChannelTicker, FeatureBento } from './home/FeatureBento';
 import { ChannelMetro } from './home/ChannelMetro';
 import { NightShift } from './home/NightShift';
+import { ZleepiSection } from './home/ZleepiSection';
 import { Audience } from './home/Audience';
 import { Testimonials } from './components/Testimonials';
 import { Pricing } from './components/Pricing';
@@ -16,7 +17,6 @@ import { Modals } from './components/Modals';
 import { SignUpPage } from './components/SignUpPage';
 import { PageTranslate } from './i18n/PageTranslate';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
-import { PaymentSuccessPage } from './components/PaymentSuccessPage';
 import { BlogArticle } from './components/BlogArticle';
 import { BlogWhatIsArticle } from './components/BlogWhatIsArticle';
 import { BlogHowItWorksArticle } from './components/BlogHowItWorksArticle';
@@ -42,13 +42,10 @@ export function App() {
     );
   };
 
-  const getInitialView = (): 'home' | 'signup' | 'privacy' | 'payment-success' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is' => {
+  const getInitialView = (): 'home' | 'signup' | 'privacy' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is' => {
     const path = window.location.pathname.toLowerCase();
     const params = new URLSearchParams(window.location.search);
 
-    if (path.includes('payment-success') || path.includes('activation-success') || path.includes('checkout-success') || params.get('payment') === 'success') {
-      return 'payment-success';
-    }
     if (isSignUpUrl()) {
       return 'signup';
     }
@@ -79,7 +76,7 @@ export function App() {
     return 'home';
   };
 
-  const [currentView, setCurrentView] = useState<'home' | 'signup' | 'privacy' | 'payment-success' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is'>(() => getInitialView());
+  const [currentView, setCurrentView] = useState<'home' | 'signup' | 'privacy' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is'>(() => getInitialView());
 
   const [activeNav, setActiveNav] = useState(() => {
     const p = window.location.pathname.toLowerCase();
@@ -119,21 +116,10 @@ export function App() {
       }, 150);
     }
 
-    // Check for payment success redirect URL normalization
-    const params = new URLSearchParams(window.location.search);
-    const path = window.location.pathname.toLowerCase();
-    if (params.get('payment') === 'success' && !path.includes('payment-success')) {
-      setCurrentView('payment-success');
-      const search = window.location.search;
-      window.history.replaceState({}, '', `/payment-success${search}`);
-    }
-
     // Listen for browser navigation (back / forward buttons)
     const handlePopState = () => {
       const p = window.location.pathname.toLowerCase();
-      if (p.includes('payment-success') || p.includes('activation-success') || p.includes('checkout-success')) {
-        setCurrentView('payment-success');
-      } else if (p === '/privacy-policy' || p.startsWith('/privacy')) {
+      if (p === '/privacy-policy' || p.startsWith('/privacy')) {
         setCurrentView('privacy');
         setActiveNav('privacy');
       } else if (p === '/connectivities' || p === '/connectivities/' || p === '/connectivity' || p === '/channels' || p === '/ota-channels') {
@@ -360,11 +346,6 @@ export function App() {
   return (
     <LanguageProvider>
       <div className="min-h-screen bg-[#f6fafd] text-[#171c1f] flex flex-col font-sans selection:bg-[#0058bc] selection:text-white">
-        {currentView === 'payment-success' ? (
-          <PageTranslate page="payment">
-          <PaymentSuccessPage onBackToHome={() => handleNavChange('home')} />
-          </PageTranslate>
-        ) : (
           <>
             {/* Top Header Navbar */}
             <Header
@@ -475,6 +456,8 @@ export function App() {
 
               <NightShift />
 
+              <ZleepiSection onStart={() => handleOpenSignUp()} />
+
               <Audience onStartTrial={() => handleOpenSignUp()} />
 
               {/* Partner Testimonials */}
@@ -535,7 +518,6 @@ export function App() {
               selectedPlanPrice={selectedPlanPrice}
             />
           </>
-        )}
       </div>
     </LanguageProvider>
   );

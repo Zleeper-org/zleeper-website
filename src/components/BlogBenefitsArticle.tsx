@@ -598,7 +598,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
               <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 text-center space-y-1">
                 <div className="text-[11px] font-bold text-slate-300 uppercase">Zleeper Monthly Price</div>
                 <div className="text-2xl sm:text-3xl font-black text-white">${getPricingDetails('hotel', roomCount).monthlyTotal}/mo</div>
-                <div className="text-[11px] text-[#00d2ff]">Hotel / Resort: $20 for 1–4 rooms + $5/extra room</div>
+                <div className="text-[11px] text-[#00d2ff]">Hotel / Motel: $20 for 1–3 rooms + $5/extra room</div>
               </div>
             </div>
           </div>
@@ -805,7 +805,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
               <div className="text-[11px] text-slate-200 mt-0.5">Bali, Bangkok, KL, Singapore</div>
             </div>
             <div className="p-4 bg-white/10 rounded-2xl border border-white/15 text-center">
-              <div className="text-lg font-black text-[#00d2ff]">Hotels $20 · Villas $14</div>
+              <div className="text-lg font-black text-[#00d2ff]">Hotels $20 · Villas $15</div>
               <div className="text-[11px] text-slate-200 mt-0.5">Transparent Monthly Pricing</div>
             </div>
             <div className="p-4 bg-white/10 rounded-2xl border border-white/15 text-center">
@@ -868,7 +868,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
                 10 Reasons Hotels Choose Zleeper
               </h4>
               <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                Explore the top 10 reasons boutique resorts switch to Zleeper, from $20/month for hotels & resorts (1–4 rooms) and $14/month for villas (1–2 rooms).
+                Explore the top 10 reasons boutique resorts switch to Zleeper, from $20/month for hotels & motels (1–3 rooms) and $15/month for villas (1–2 rooms).
               </p>
             </div>
           </div>
@@ -921,7 +921,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
               Ready to Save Time, Eliminate Overbookings, and Grow Revenue?
             </h3>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Experience the full power of Zleeper Channel Manager & Front Office. 14-day free trial, transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)), and dedicated local support across Australia and Southeast Asia.
+              Experience the full power of Zleeper Channel Manager & Front Office. Free to start, transparent pricing (Hotel / Motel: $20/month for 1–3 rooms (+$5 per extra room) · Villa: $15/month for 1–2 rooms (+$6 per extra room)), and dedicated local support across Australia and Southeast Asia.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
@@ -929,7 +929,7 @@ export const BlogBenefitsArticle: React.FC<BlogBenefitsArticleProps> = ({
                 onClick={onOpenSignUp}
                 className="w-full sm:w-auto px-8 py-3.5 bg-white text-[#0058bc] hover:bg-blue-50 text-sm font-extrabold rounded-xl shadow-lg transition-all cursor-pointer"
               >
-                Start 14-Day Free Trial
+                Get Started Free
               </button>
               <button
                 onClick={onOpenDemo}

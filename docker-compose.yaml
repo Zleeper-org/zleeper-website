@@ -9,8 +9,6 @@ services:
     restart: always
     # Secrets (Stripe, SMTP, Meta) live in .env next to this file on the server.
     env_file: .env
-    environment:
-      APP_URL: https://zleeperglobal.com
     ports:
       # expose 4014 listen 3000 (the CRS uses 4013)
       - "4014:3000"

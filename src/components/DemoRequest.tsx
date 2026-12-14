@@ -15,15 +15,17 @@ export const DemoRequest: React.FC = () => {
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sendError, setSendError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName || !email) return;
 
     setIsSubmitting(true);
+    setSendError('');
 
     try {
-      await fetch('/api/send-inquiry', {
+      const res = await fetch('/api/send-inquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -36,20 +38,25 @@ export const DemoRequest: React.FC = () => {
           message,
         }),
       });
+      if (!res.ok) {
+        setSendError(res.status === 429 ? D.errorTooMany : D.error);
+        return;
+      }
 
       // Track Meta Ads Pixel & CAPI Lead Events
-      await trackDemoLeadEvent({
+      trackDemoLeadEvent({
         name: fullName,
         email,
         phone,
         location,
         propertyType,
-      });
+      }).catch(() => {});
+      setSubmitted(true);
     } catch (err) {
       console.error('Demo API error:', err);
+      setSendError(D.error);
     } finally {
       setIsSubmitting(false);
-      setSubmitted(true);
     }
   };
 
@@ -145,6 +152,12 @@ export const DemoRequest: React.FC = () => {
                 <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="..." className={`${field} resize-none`} />
               </label>
               <div className="md:col-span-2 pt-1">
+                {sendError && (
+                  <p role="alert" className="mb-3 flex items-start gap-2 bg-[#ffe3df] border-[2.5px] border-ink rounded-xl px-4 py-3 text-[14px] font-bold text-ink">
+                    <span className="material-symbols-outlined text-zcoral text-[20px]">error</span>
+                    {sendError}
+                  </p>
+                )}
                 <button
                   type="submit"
                   disabled={isSubmitting}

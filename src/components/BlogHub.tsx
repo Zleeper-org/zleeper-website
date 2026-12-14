@@ -122,7 +122,7 @@ export const BLOG_POSTS: BlogPost[] = [
     authorRole: 'Revenue Management & Front Desk Operations',
     excerpt:
       'Discover the 10 proven operational and commercial reasons why independent hotels, boutique resorts, and multi-unit operators adopt Zleeper to eliminate overbookings, save 10+ hours a week, and manage 300+ OTAs from one central dashboard.',
-    tags: ['10 Key Reasons', 'Overbooking Matrix', 'RevPAR Growth', 'Extranet Automation', 'Hotels $20 · Villas $14 /mo'],
+    tags: ['10 Key Reasons', 'Overbooking Matrix', 'RevPAR Growth', 'Extranet Automation', 'Hotels $20 · Villas $15 /mo'],
     featured: false,
     gradient: 'from-indigo-600 via-blue-600 to-teal-500',
     icon: 'auto_graph',
@@ -557,7 +557,7 @@ export const BlogHub: React.FC<BlogHubProps> = ({
               Ready to Simplify Your Hotel Distribution?
             </h3>
             <p className="text-blue-100 text-xs sm:text-sm leading-relaxed">
-              Connect to 300+ OTAs, eliminate overbookings, and automate your front desk operations with Zleeper. Hotels & resorts from $20/month (1–4 rooms, +$5 per extra room), villas from $14/month (1–2 rooms, +$7 per extra room), with a 14-day free trial.
+              Connect to 300+ OTAs, eliminate overbookings, and automate your front desk operations with Zleeper. Hotels & motels from $20/month (1–3 rooms, +$5 per extra room), villas from $15/month (1–2 rooms, +$6 per extra room), and it’s free to start.
             </p>
           </div>
 
@@ -566,7 +566,7 @@ export const BlogHub: React.FC<BlogHubProps> = ({
               onClick={onOpenSignUp}
               className="w-full sm:w-auto px-6 py-3.5 bg-white text-[#0058bc] hover:bg-blue-50 text-sm font-extrabold rounded-xl shadow-lg transition-all text-center cursor-pointer"
             >
-              Start 14-Day Free Trial
+              Get Started Free
             </button>
             <button
               onClick={onOpenDemo}

@@ -477,7 +477,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
     },
     {
       q: 'How does Zleeper help hotel owners save money?',
-      a: 'Zleeper eliminates manual labor hours, prevents revenue loss from overbookings and double bookings, and offers transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)) with zero setup fees and a 14-day free trial.',
+      a: 'Zleeper eliminates manual labor hours, prevents revenue loss from overbookings and double bookings, and offers transparent pricing (Hotel / Motel: $20/month for 1–3 rooms (+$5 per extra room) · Villa: $15/month for 1–2 rooms (+$6 per extra room)) with zero setup fees, and it’s free to start.',
     },
   ];
 
@@ -826,7 +826,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
                   <p className="text-xs text-white/70">Agoda, Traveloka, and regional OTA connectivity with IDR, SGD, THB, MYR, VND, PHP support.</p>
                 </div>
                 <div className="p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 space-y-1">
-                  <span className="text-lg">⚡ Hotels $20 · Villas $14 / Month</span>
+                  <span className="text-lg">⚡ Hotels $20 · Villas $15 / Month</span>
                   <p className="text-xs text-white/70">Transparent, affordable pricing for independent boutique properties and resorts.</p>
                 </div>
               </div>
@@ -925,7 +925,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
             <div className="bg-gradient-to-br from-[#0f172a] via-[#0058bc] to-[#00d2ff] rounded-3xl p-8 sm:p-12 text-white shadow-2xl text-center space-y-6 relative overflow-hidden">
               <div className="space-y-3 max-w-xl mx-auto">
                 <span className="px-3 py-1 bg-white/20 text-white text-xs font-extrabold uppercase tracking-wider rounded-full inline-block">
-                  14-Day Free Trial • No Credit Card Required
+                  Free to Start • No Credit Card Needed
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
                   Ready to Simplify Your Hotel's Online Distribution?
@@ -940,7 +940,7 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
                   onClick={onOpenSignUp}
                   className="w-full sm:w-auto px-8 py-3.5 bg-white text-[#0058bc] font-extrabold text-sm sm:text-base rounded-2xl shadow-xl hover:bg-slate-100 hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <span>Start 14-Day Free Trial</span>
+                  <span>Get Started Free</span>
                   <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
                 <button
@@ -985,14 +985,14 @@ export const BlogArticle: React.FC<BlogArticleProps> = ({
               <div className="space-y-1">
                 <h4 className="text-base font-extrabold text-[#0f172a]">Try Zleeper Free</h4>
                 <p className="text-xs text-slate-600">
-                  Full access to channel sync, front office PMS, and analytics for 14 days.
+                  Channel sync, front office PMS, and analytics in one account. Free to start.
                 </p>
               </div>
               <button
                 onClick={onOpenSignUp}
                 className="w-full py-3 bg-[#0058bc] text-white text-xs font-bold rounded-xl shadow-lg hover:bg-blue-700 transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
-                <span>Claim 14-Day Trial</span>
+                <span>Create Free Account</span>
                 <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
               </button>
             </div>

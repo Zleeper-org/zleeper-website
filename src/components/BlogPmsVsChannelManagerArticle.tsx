@@ -169,7 +169,7 @@ export const BlogPmsVsChannelManagerArticle: React.FC<BlogPmsVsChannelManagerArt
               name: 'Does Zleeper provide both PMS and channel manager?',
               acceptedAnswer: {
                 '@type': 'Answer',
-                text: 'Yes. Zleeper delivers both a full-featured Property Management System (PMS) and a high-speed 2-way Channel Manager in one unified cloud ecosystem, with transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)).',
+                text: 'Yes. Zleeper delivers both a full-featured Property Management System (PMS) and a high-speed 2-way Channel Manager in one unified cloud ecosystem, with transparent pricing (Hotel / Motel: $20/month for 1–3 rooms (+$5 per extra room) · Villa: $15/month for 1–2 rooms (+$6 per extra room)).',
               },
             },
             {
@@ -314,7 +314,7 @@ export const BlogPmsVsChannelManagerArticle: React.FC<BlogPmsVsChannelManagerArt
     },
     {
       q: 'Does Zleeper provide both PMS and channel manager?',
-      a: 'Yes. Zleeper delivers an all-in-one hotel management platform combining a cloud PMS and high-speed 2-way Channel Manager with transparent pricing (Hotel / Resort: $20/month for 1–4 rooms (+$5 per extra room) · Villa: $14/month for 1–2 rooms (+$7 per extra room)) and zero booking commissions.',
+      a: 'Yes. Zleeper delivers an all-in-one hotel management platform combining a cloud PMS and high-speed 2-way Channel Manager with transparent pricing (Hotel / Motel: $20/month for 1–3 rooms (+$5 per extra room) · Villa: $15/month for 1–2 rooms (+$6 per extra room)) and zero booking commissions.',
     },
     {
       q: 'Does Zleeper support hotels in Australia and Southeast Asia?',
@@ -796,7 +796,7 @@ export const BlogPmsVsChannelManagerArticle: React.FC<BlogPmsVsChannelManagerArt
 
             <div className="p-5 bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 space-y-2">
               <div className="w-8 h-8 rounded-lg bg-[#00d2ff] text-slate-900 flex items-center justify-center font-black">4</div>
-              <h3 className="font-extrabold text-white text-base">Hotels $20 · Villas $14 / Month</h3>
+              <h3 className="font-extrabold text-white text-base">Hotels $20 · Villas $15 / Month</h3>
               <p className="text-slate-300 text-xs leading-relaxed">
                 Transparent pricing with no hidden setup fees, no lock-in contracts, and zero commission on your bookings.
               </p>
@@ -960,7 +960,7 @@ export const BlogPmsVsChannelManagerArticle: React.FC<BlogPmsVsChannelManagerArt
               Ready to Connect Your PMS and Channel Distribution?
             </h3>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Experience the power of an integrated Hotel PMS and 2-Way Channel Manager. Try Zleeper free for 14 days with zero risk and local onboarding support.
+              Experience the power of an integrated Hotel PMS and 2-Way Channel Manager. Start free with zero risk and local onboarding support.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -968,7 +968,7 @@ export const BlogPmsVsChannelManagerArticle: React.FC<BlogPmsVsChannelManagerArt
                 onClick={onOpenSignUp}
                 className="w-full sm:w-auto px-8 py-3.5 bg-[#00d2ff] hover:bg-[#33ddff] text-slate-950 font-black text-sm rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
               >
-                <span>Start 14-Day Free Trial</span>
+                <span>Get Started Free</span>
                 <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
 

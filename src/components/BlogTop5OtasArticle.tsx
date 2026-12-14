@@ -419,7 +419,7 @@ export const BlogTop5OtasArticle: React.FC<BlogTop5OtasArticleProps> = ({
               onClick={onOpenSignUp}
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0058bc] to-[#00d2ff] hover:from-[#004bb0] hover:to-[#00bfe6] transition-all shadow-md cursor-pointer"
             >
-              <span>Start 14-Day Trial</span>
+              <span>Get Started Free</span>
               <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
             </button>
           </div>
@@ -1096,7 +1096,7 @@ export const BlogTop5OtasArticle: React.FC<BlogTop5OtasArticleProps> = ({
               Ready to Expand Across Australia & Southeast Asia?
             </h2>
             <p className="text-sm sm:text-base text-white/90 leading-relaxed">
-              Connect Booking.com, Agoda, Airbnb, Traveloka, and Tiket.com with Zleeper. Enjoy 2-way instant synchronization from $20/month for hotels & resorts (1–4 rooms) and $14/month for villas (1–2 rooms), with a 14-day free trial.
+              Connect Booking.com, Agoda, Airbnb, Traveloka, and Tiket.com with Zleeper. Enjoy 2-way instant synchronization from $20/month for hotels & motels (1–3 rooms) and $15/month for villas (1–2 rooms), and it’s free to start.
             </p>
           </div>
 
@@ -1105,7 +1105,7 @@ export const BlogTop5OtasArticle: React.FC<BlogTop5OtasArticleProps> = ({
               onClick={onOpenSignUp}
               className="w-full sm:w-auto px-8 py-4 bg-white text-[#0058bc] hover:bg-slate-100 font-extrabold rounded-2xl shadow-xl transition-all flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer hover:scale-105"
             >
-              <span>Start 14-Day Free Trial</span>
+              <span>Get Started Free</span>
               <span className="material-symbols-outlined text-base">arrow_forward</span>
             </button>
             <button
@@ -1117,7 +1117,7 @@ export const BlogTop5OtasArticle: React.FC<BlogTop5OtasArticleProps> = ({
           </div>
 
           <p className="text-[11px] text-white/80 relative z-10">
-            No credit card required for onboarding setup • Hotels from $20/mo · Villas from $14/mo • Cancel anytime in 1 click
+            No credit card required for onboarding setup • Hotels from $20/mo · Villas from $15/mo • Cancel anytime in 1 click
           </p>
         </section>
 
