@@ -1,118 +1,125 @@
-# Backend spec: public sign-up endpoint
+# Public sign-up: website ↔ backend contract
 
-> The full launch guide for backend, CRS frontend and DevOps (with test results) is the shared Claude doc "Zleeper website: free sign-up and launch guide". This file is the short reference for the endpoint.
+> This file is the reference for the endpoints. It replaces the sign-up section of the shared Claude doc "Zleeper website: free sign-up and launch guide", which still describes codes sent by the website.
 
-**For:** CRS backend team
-**Why:** zleeperglobal.com now lets anyone create a **free** Zleeper account with just an email and a password. The website needs one backend endpoint to create that account. The existing `POST /user/register` requires an admin token, so the public website cannot use it.
+**For:** CRS backend and website developers
+**What it does:** anyone can create a **free** Zleeper account on zleeperglobal.com with an email and a password. The backend sends and checks the email code and creates the account. The website server only passes requests on, with a shared key.
 
-There is no payment at sign-up, and no property details are collected. The customer adds their property later, inside the CRS.
-
----
+There is no payment and no property at sign-up. The customer adds their property later, inside the CRS.
 
 ## Flow
 
 | # | Who | What |
 |---|---|---|
-| 1 | Customer | Enters first name, last name (optional), phone with country code, and email on zleeperglobal.com/sign-up |
-| 2 | Website server | Emails a 6-digit code (valid 10 min, max 5 tries, 1 resend per minute) |
-| 3 | Customer | Enters the code; the website checks it |
-| 4 | Customer | Creates a password (min 8 chars, letters + numbers) |
-| 5 | Website server → **Backend** | `POST /user/sign-up` with the verified email + password ← **new, this spec** |
-| 6 | Website server | Emails the customer a welcome message (login link) and notifies sales@zleeperglobal.com |
-| 7 | Customer | Logs in at https://crs.zleeperglobal.com/login with the existing `POST /user/login` |
+| 1 | Customer | Enters name, phone and email on zleeperglobal.com/sign-up |
+| 2 | Website server → backend | `POST /user/sign-up/send-otp`: the backend emails a 6-digit code |
+| 3 | Website server → backend | `POST /user/sign-up/verify-otp`: the backend checks it and answers a `signup_token` |
+| 4 | Customer | Creates a password |
+| 5 | Website server → backend | `POST /user/sign-up` with the `signup_token`: the backend creates the account |
+| 6 | Website server | Emails the customer a welcome message and notifies sales@zleeperglobal.com |
+| 7 | Customer | Logs in at https://crs.zleeperglobal.com/login (`POST /user/login`) |
 
-Email verification (steps 2–3) is handled entirely by the website. The backend only receives emails that have already been verified, and only from the website server, which proves itself with a shared key.
+## Rules for all three endpoints
 
----
+- Base URL: `https://<backend-host>/zleeper_api`.
+- Send `X-Signup-Key: <CRS_SIGNUP_KEY>`. A wrong or missing key answers **401**. If the backend has no key set, it refuses every call.
+- Only the website server calls them. Never put the key in browser code.
+- Answers use the usual wrapper: `status`, `data`, `stat_code`, `stat_msg`.
 
-## Endpoint
+## Limits
 
-`POST /zleeper_api/user/sign-up`
-
-No user token. Protected by a shared secret instead:
-
-| Header | Value |
+| What | Limit |
 |---|---|
-| `Content-Type` | `application/json` |
-| `X-Signup-Key` | Shared secret. The website sends `CRS_SIGNUP_KEY`; reject anything else with **401**. |
+| Send a code | 1 per email every 3 minutes |
+| Check a code | 5 tries per email every 3 minutes |
+| Code | Valid 10 minutes, works once |
+| `signup_token` | Valid 30 minutes, works once |
 
-### Request body
+Over a limit, the backend answers **429** with a `Retry-After` header in seconds. The limits live in Redis. To change them, edit `signUpOTPWindow`, `signUpOTPSendLimit` and `signUpOTPVerifyLimit` in `service/s_user/sign_up_otp_service.go`.
+
+The website server adds limits per visitor IP, every 15 minutes: 8 sends, 20 checks, 20 sign-ups.
+
+## 1. Send a code
+
+`POST /user/sign-up/send-otp`
+
+```json
+{ "email": "manager@resort.com", "first_name": "Putu", "language_preference": "indo" }
+```
+
+`first_name` is optional and used in the greeting. `language_preference` is `indo` or `en`.
+
+**200** → `data: { "resend_after": 180, "expires_in": 600 }`
+
+| HTTP | When |
+|---|---|
+| 400 | Invalid email |
+| 429 | A code was sent to this email less than 3 minutes ago |
+| 502 | The email could not be sent. The customer can try again at once. |
+
+## 2. Check the code
+
+`POST /user/sign-up/verify-otp`
+
+```json
+{ "email": "manager@resort.com", "otp": "123456" }
+```
+
+**200** → `data: { "signup_token": "…", "expires_in": 1800 }`
+
+| HTTP | When |
+|---|---|
+| 400 | Wrong code |
+| 410 | The code has expired or was already used |
+| 429 | More than 5 tries in 3 minutes |
+
+## 3. Create the account
+
+`POST /user/sign-up`
 
 ```json
 {
-  "email": "manager@resort.com",
-  "password": "plain-text, 8–128 chars, letters + numbers",
+  "signup_token": "…",
+  "password": "at least 8 characters, letters + numbers",
   "first_name": "Putu",
   "last_name": "Wijaya",
   "phone": "+6281234567890",
-  "phone_country": "ID",
-  "language_preference": "indo",
-  "email_verified": true
+  "language_preference": "indo"
 }
 ```
 
-| Field | Notes |
+| Field | Rules |
 |---|---|
-| `email` | Lower-cased and trimmed, verified by code. Must be unique. This is the login username. |
-| `password` | Plain text over HTTPS. **Hash it** (same as `/user/register`). Never log it or return it. Please validate again (8–128 chars, at least one letter and one number). |
-| `first_name` | Always present, 1–50 chars, contains a letter, no `< > { } [ ] \ / @`. Any script (Latin, Chinese, Thai…). **Show it in the CRS**, e.g. "Welcome, Putu!" after login. |
-| `last_name` | May be `""`: many Indonesians have one name. Same rules as `first_name` when present. |
-| `phone` | Always present, E.164: `+` and up to 15 digits, trunk 0 removed (`0812…` → `+62812…`). Store in `phone_number`. Not verified (only the email is). |
-| `phone_country` | ISO 3166 code of the flag the customer picked (`ID`, `VN`, `GB`…). Several countries share `+1`/`+7`, so keep it if there is a column for it. |
-| `language_preference` | `"indo"` or `"en"`, the same values the super-admin "Add new user" page uses. |
-| `email_verified` | Always `true`. Store it if the user table has such a column. |
+| `signup_token` | From step 2. The account's email comes from it; an `email` in the body is ignored. |
+| `password` | 8 characters to 72 bytes (the bcrypt limit), at least one letter and one number |
+| `first_name` | Required, up to 50 characters |
+| `last_name` | May be `""`: many Indonesians have one name |
+| `phone` | E.164: `+` and up to 15 digits, trunk 0 removed (`0812…` → `+62812…`) |
+| `language_preference` | `indo` or `en` |
 
-### What to create
+**201** → `data: { "user_id": "…", "email": "manager@resort.com" }`
 
-The same user shape the super-admin "Add new user" page sends to `/user/register`, with these values:
+| HTTP | When |
+|---|---|
+| 400 | Invalid field; `stat_msg` names it. The `signup_token` still works. |
+| 409 | The email already has an account |
+| 410 | The `signup_token` has expired or was already used |
 
-- `type: "admin"`, `role: "admin"`: the owner of their own account.
-- A **new, empty group** for this customer, so they only ever see their own data. `group_name` can start as the email; they rename it when they add their property.
-- `first_name`, `last_name`, `phone_number` from the request (`last_name` may be empty). `address`: empty for now; please allow it here. The customer completes their profile inside the CRS.
-- Return `first_name` from `/user/login` / the user profile so the CRS can greet them by name.
+The account is an `admin` user in a new, empty group named after the email, so the customer only sees their own data. The role and group never come from the request.
 
-After the first login the CRS should guide them to add their first property. That's separate CRS work.
+## Setup
 
-### Responses
+1. Check for duplicate emails, then apply `schema/8. users_email_unique.sql` to the backend database. The query to find duplicates is in the file.
+2. Set the same long random value as `CRS_SIGNUP_KEY` on the backend and on the website server (for example from `openssl rand -hex 32`).
+3. On the website server, also set `CRS_API_URL`.
+4. Deploy the backend first, then the website.
 
-Please keep the usual `SResponse` wrapper.
+If `CRS_API_URL` or `CRS_SIGNUP_KEY` is missing, sign-up shows an error and creates nothing. That includes local development.
 
-| Case | HTTP | Body (example) |
-|---|---|---|
-| Created | **201** (or 200) | `{"status":true,"data":{"user_id":"…","email":"manager@resort.com"},"stat_code":201,"stat_msg":"created"}` |
-| Email already registered | **409** | `{"status":false,"stat_code":409,"stat_msg":"email already registered"}` |
-| Invalid input | **400** | `{"status":false,"stat_code":400,"stat_msg":"<which field>"}` |
-| Wrong / missing `X-Signup-Key` | **401** | `{"status":false,"stat_code":401}` |
+## How to test
 
-The website shows "This email already has an account" only for **409** (HTTP status or `stat_code`). Any other failure shows a generic "We couldn't create your account" message.
-
-### Security checklist
-
-- [ ] Require `X-Signup-Key` (constant-time compare). Only the website server knows it.
-- [ ] Hash the password; never log request bodies on this route.
-- [ ] Unique, case-insensitive email check.
-- [ ] The new user can only see their own (empty) group.
-- [ ] `POST /user/login` works right away with that email + password.
-
----
-
-## Website configuration (once the endpoint is live)
-
-On the website server's `.env`:
-
-```
-CRS_API_URL=https://<backend-host>/zleeper_api
-CRS_SIGNUP_KEY=<same secret the backend checks>
-SMTP_USER=...   # needed to email verification codes
-SMTP_PASS=...
-```
-
-Then `docker compose up -d`. In production, the site refuses sign-up (with a friendly error) if SMTP or `CRS_API_URL` is missing, so it never pretends to create an account.
-
-## How to test together
-
-1. Backend deploys `/user/sign-up` to the dev backend.
-2. Run the website locally with `CRS_API_URL` pointing at the dev backend. Without SMTP, the code appears in the website's terminal log.
-3. Sign up at http://localhost:3001/sign-up: email → code → password.
-4. Log in at the dev CRS with that email and password: you should see an empty account.
-5. Sign up again with the same email: after the code step, the form says the account already exists.
+1. Run the backend with Redis, a Brevo key and `CRS_SIGNUP_KEY`.
+2. Run the website with `CRS_API_URL` pointing at it and the same key.
+3. Sign up with a real mailbox. The code comes from no-reply@zleeperglobal.com.
+4. Log in to the CRS with that email and password. The account should be empty.
+5. Wait 3 minutes and sign up again with the same email. After the password step, the form says the account already exists.

@@ -3,7 +3,7 @@ import express from "express";
 import path from "path";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
-import { codeEmail, welcomeEmail } from "./signup-emails";
+import { welcomeEmail } from "./signup-emails";
 import { COUNTRY_BY_ISO, normalizePhone } from "./src/data/countries";
 import Stripe from "stripe";
 import { createServer as createViteServer } from "vite";
@@ -57,44 +57,63 @@ const notifySales = (subject: string, body: string, replyTo?: string) =>
 
 const CRS_URL = "https://crs.zleeperglobal.com";
 
-/** At least 8 characters, with at least one letter and one number (same rule as the form). */
+/** 8 characters to 72 bytes (the most the backend's bcrypt takes), with a letter and a number (same rule as the form). */
 const isPasswordStrong = (pw: unknown) =>
-  typeof pw === "string" && pw.length >= 8 && pw.length <= 128 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
+  typeof pw === "string" && pw.length >= 8 && Buffer.byteLength(pw) <= 72 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
 
 // ───────── Free sign-up: email code → password → account ─────────
-// Kept in memory: the website runs as one container, and codes only live for minutes.
-const CODE_TTL = 10 * 60_000; // a code is valid for 10 minutes
-const TOKEN_TTL = 30 * 60_000; // after verifying, 30 minutes to choose a password
-const RESEND_AFTER = 60_000; // one code per email per minute
-const MAX_CODE_TRIES = 5;
+// The CRS backend sends and checks the codes and limits them per email. This server adds the
+// limits per visitor, which the backend can't see, and keeps the shared key out of the browser.
 
-const signupCodes = new Map<string, { hash: string; expires: number; sentAt: number; tries: number }>();
-const signupTokens = new Map<string, { email: string; expires: number }>();
-const hits = new Map<string, number[]>();
+/** Calls a backend sign-up endpoint. Status 0 means it isn't configured or didn't answer. */
+async function callCrs(path: string, body: unknown): Promise<{ status: number; data: any; message: string; retryAfter: number }> {
+  const apiUrl = (process.env.CRS_API_URL || "").replace(/\/$/, "");
+  const key = process.env.CRS_SIGNUP_KEY || "";
+  if (!apiUrl || !key) {
+    console.error("[Signup] CRS_API_URL or CRS_SIGNUP_KEY is not set.");
+    return { status: 0, data: null, message: "not configured", retryAfter: 0 };
+  }
+  try {
+    const r = await fetch(`${apiUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Signup-Key": key },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000), // the customer is waiting on a spinner
+    });
+    const json: any = await r.json().catch(() => ({}));
+    const status = r.ok && json?.status === true ? r.status : r.ok ? 502 : r.status;
+    return { status, data: json?.data, message: String(json?.stat_msg || ""), retryAfter: Number(r.headers.get("retry-after")) || 0 };
+  } catch (err: any) {
+    console.error(`[Signup] ${path} failed:`, err?.message || err);
+    return { status: 0, data: null, message: "no answer", retryAfter: 0 };
+  }
+}
+
+const hits = new Map<string, { times: number[]; windowMs: number }>();
 
 /** True when `key` was used more than `limit` times in the last `windowMs`. */
 function overLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
-  const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
-  recent.push(now);
-  hits.set(key, recent);
-  return recent.length > limit;
+  const times = (hits.get(key)?.times || []).filter((t) => now - t < windowMs);
+  const over = times.length >= limit;
+  if (!over) times.push(now); // refused calls aren't stored, so a flood can't grow this list
+  hits.set(key, { times, windowMs });
+  return over;
 }
 
-function pruneSignupState() {
+// Forget visitors whose window has passed.
+setInterval(() => {
   const now = Date.now();
-  for (const [k, v] of signupCodes) if (v.expires < now) signupCodes.delete(k);
-  for (const [k, v] of signupTokens) if (v.expires < now) signupTokens.delete(k);
-  for (const [k, v] of hits) if (!v.some((t) => now - t < 60 * 60_000)) hits.delete(k);
-}
+  for (const [k, v] of hits) if (!v.times.some((t) => now - t < v.windowMs)) hits.delete(k);
+}, 60_000).unref();
+
+const LIMIT_WINDOW = 15 * 60_000;
 
 // Events the website itself sends to Meta; anything else is refused so nobody can post fake ones.
 const ALLOWED_META_EVENTS = new Set(["Lead", "DemoFormSubmitted", "CompleteRegistration", "PageView", "ViewContent", "Contact"]);
 
-const hashCode = (email: string, code: string) =>
-  crypto.createHash("sha256").update(`${email}:${code}`).digest("hex");
-
-const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 254;
+// Same rule as the backend. No quotes, commas, brackets or comments: these addresses go into mail headers.
+const isEmail = (v: string) => v.length <= 254 && /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v);
 /** A person's name: at least one letter, at most 50 characters, no markup or e-mail characters; "" if not valid. */
 const cleanName = (v: unknown) => {
   if (typeof v !== "string") return "";
@@ -110,6 +129,12 @@ const toE164 = (iso: unknown, phone: unknown) => {
   const n = normalizePhone(c.dial, national);
   return n ? `+${c.dial}${n}` : "";
 };
+/** Text from a form: a string without control characters, cut to `max`; "" for anything else. */
+const formText = (v: unknown, max: number, multiline = false) =>
+  (typeof v === "string" || typeof v === "number" ? String(v) : "")
+    .replace(multiline ? /[\u0000-\u0009\u000b-\u001f\u007f]/g : /[\u0000-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, max);
 // The visitor's IP, as the proxy in front of us reports it (see "trust proxy" below).
 const clientIp = (req: express.Request) => String(req.ip || "unknown");
 const pickLang = (v: unknown) => (v === "id" ? "id" : "en");
@@ -128,6 +153,16 @@ function hashUserData(data: string | undefined): string | undefined {
   return crypto.createHash("sha256").update(normalized).digest("hex");
 }
 
+/** True for the address this site is served from (Host header or APP_URL). */
+const isOwnOrigin = (origin: string, host?: string) => {
+  try {
+    const own = [host, process.env.APP_URL && new URL(process.env.APP_URL).host];
+    return own.includes(new URL(origin).host);
+  } catch {
+    return false; // "null" or not a URL
+  }
+};
+
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
@@ -135,12 +170,40 @@ async function startServer() {
   // reaches the container over the Docker bridge, 172.x), so visitors can't fake their IP.
   app.set("trust proxy", "loopback, linklocal, uniquelocal");
 
+  app.disable("x-powered-by");
+  app.use((req, res, next) => {
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    });
+    if (isProduction) {
+      res.set({
+        "Strict-Transport-Security": "max-age=31536000",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+      });
+    }
+    if (req.path.startsWith("/api/")) res.set("Cache-Control", "no-store");
+    next();
+  });
+
+  // Browsers always send Origin with a POST: refuse forms and scripts on other sites.
+  app.use("/api", (req, res, next) => {
+    const origin = req.headers.origin;
+    if (req.method !== "POST" || !origin || isOwnOrigin(origin, req.headers.host)) {
+      next();
+      return;
+    }
+    res.status(403).json({ error: "forbidden" });
+  });
+
   // Use raw body for Stripe webhook signature verification at /api/stripe and /api/stripe/webhook
   app.use((req, res, next) => {
     if (req.originalUrl === "/api/stripe" || req.originalUrl === "/api/stripe/webhook") {
       express.raw({ type: "application/json" })(req, res, next);
     } else {
-      express.json()(req, res, next);
+      express.json({ limit: "20kb" })(req, res, next);
     }
   });
 
@@ -365,95 +428,83 @@ async function startServer() {
   app.post("/api/stripe", handleStripeWebhook);
   app.post("/api/stripe/webhook", handleStripeWebhook);
 
-  // Local only: preview the sign-up emails in a browser, e.g. /dev/emails/welcome?lang=id
+  // Local only: preview the welcome email in a browser: /dev/emails/welcome?lang=id
   if (!isProduction) {
-    app.get("/dev/emails/:name", (req, res) => {
+    app.get("/dev/emails/welcome", (req, res) => {
       const lang = req.query.lang === "id" ? "id" : "en";
       const site = `${req.protocol}://${req.get("host")}`;
-      const mail = req.params.name === "welcome" ? welcomeEmail(lang, "manager@resort.com", site, "Putu") : codeEmail(lang, "482913", site, "Putu");
+      const mail = welcomeEmail(lang, "manager@resort.com", site, "Putu");
       if (req.query.format === "text") res.type("text/plain").send(`Subject: ${mail.subject}\n\n${mail.text}`);
       else res.type("html").send(mail.html);
     });
   }
 
-  // Free sign-up, step 1: email a 6-digit code.
+  // Free sign-up, step 1: the backend emails a 6-digit code (one per email every 3 minutes).
   app.post("/api/signup/send-code", async (req, res) => {
-    pruneSignupState();
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-    const lang = pickLang(req.body?.lang);
     if (!isEmail(email)) {
       res.status(400).json({ error: "invalid_email" });
       return;
     }
-    if (overLimit(`send:${clientIp(req)}`, 8, 15 * 60_000)) {
+    if (overLimit(`send:${clientIp(req)}`, 8, LIMIT_WINDOW)) {
       res.status(429).json({ error: "too_many" });
       return;
     }
-    const previous = signupCodes.get(email);
-    if (previous && Date.now() - previous.sentAt < RESEND_AFTER) {
-      res.status(429).json({ error: "wait", retryAfter: Math.ceil((RESEND_AFTER - (Date.now() - previous.sentAt)) / 1000) });
-      return;
-    }
-    if (isProduction && (!process.env.SMTP_USER || !process.env.SMTP_PASS)) {
-      console.error("[Signup] SMTP is not configured; cannot send verification codes.");
-      res.status(503).json({ error: "unavailable" });
-      return;
-    }
-
-    const firstName = cleanName(req.body?.first_name);
-    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
-    signupCodes.set(email, { hash: hashCode(email, code), expires: Date.now() + CODE_TTL, sentAt: Date.now(), tries: 0 });
-    const mail = codeEmail(lang, code, undefined, firstName || undefined);
-    const sent = await sendEmail(email, mail.subject, mail.text, undefined, mail.html);
-    if (!sent && isProduction) {
-      signupCodes.delete(email);
+    const r = await callCrs("/user/sign-up/send-otp", {
+      email,
+      first_name: cleanName(req.body?.first_name),
+      language_preference: pickLang(req.body?.lang) === "id" ? "indo" : "en",
+    });
+    if (r.status === 200) {
+      res.json({ success: true, resendAfter: Number(r.data?.resend_after) || 180 });
+    } else if (r.status === 429) {
+      res.status(429).json({ error: "wait", retryAfter: r.retryAfter || 180 });
+    } else if (r.status === 400) {
+      res.status(400).json({ error: "invalid_email" });
+    } else {
+      console.error(`[Signup] send-otp failed (${r.status}): ${r.message}`);
       res.status(502).json({ error: "send_failed" });
-      return;
     }
-    res.json({ success: true, resendAfter: RESEND_AFTER / 1000 });
   });
 
-  // Free sign-up, step 2: check the code; returns a short-lived token for step 3.
-  app.post("/api/signup/verify-code", (req, res) => {
-    pruneSignupState();
+  // Free sign-up, step 2: the backend checks the code (five tries per email every 3 minutes)
+  // and answers a short-lived token for step 3.
+  app.post("/api/signup/verify-code", async (req, res) => {
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
     const code = typeof req.body?.code === "string" ? req.body.code.replace(/\D/g, "") : "";
-    if (overLimit(`verify:${clientIp(req)}`, 20, 15 * 60_000)) {
+    if (overLimit(`verify:${clientIp(req)}`, 20, LIMIT_WINDOW)) {
       res.status(429).json({ error: "too_many" });
       return;
     }
-    const rec = signupCodes.get(email);
-    if (!rec || rec.expires < Date.now()) {
+    if (!isEmail(email) || code.length !== 6) {
+      res.status(400).json({ error: "invalid" });
+      return;
+    }
+    const r = await callCrs("/user/sign-up/verify-otp", { email, otp: code });
+    if (r.status === 200 && typeof r.data?.signup_token === "string") {
+      res.json({ success: true, token: r.data.signup_token });
+    } else if (r.status === 400) {
+      res.status(400).json({ error: "invalid" });
+    } else if (r.status === 410) {
       res.status(400).json({ error: "expired" });
-      return;
+    } else if (r.status === 429) {
+      res.status(429).json({ error: "too_many", retryAfter: r.retryAfter || 180 });
+    } else {
+      console.error(`[Signup] verify-otp failed (${r.status}): ${r.message}`);
+      res.status(502).json({ error: "unavailable" });
     }
-    rec.tries += 1;
-    const ok =
-      code.length === 6 &&
-      crypto.timingSafeEqual(Buffer.from(hashCode(email, code)), Buffer.from(rec.hash));
-    if (!ok) {
-      if (rec.tries >= MAX_CODE_TRIES) {
-        signupCodes.delete(email);
-        res.status(400).json({ error: "expired" });
-      } else {
-        res.status(400).json({ error: "invalid", triesLeft: MAX_CODE_TRIES - rec.tries });
-      }
-      return;
-    }
-    signupCodes.delete(email);
-    const token = crypto.randomBytes(24).toString("hex");
-    signupTokens.set(token, { email, expires: Date.now() + TOKEN_TTL });
-    res.json({ success: true, token });
   });
 
-  // Free sign-up, step 3: create the CRS account with the verified email and chosen password.
+  // Free sign-up, step 3: create the CRS account. The backend takes the email from the token.
   app.post("/api/signup", async (req, res) => {
-    pruneSignupState();
+    if (overLimit(`signup:${clientIp(req)}`, 20, LIMIT_WINDOW)) {
+      res.status(429).json({ error: "too_many" });
+      return;
+    }
     const token = typeof req.body?.token === "string" ? req.body.token : "";
     const password = req.body?.password;
     const lang = pickLang(req.body?.lang);
-    const session = signupTokens.get(token);
-    if (!session || session.expires < Date.now()) {
+    if (!token) {
       res.status(400).json({ error: "session_expired" });
       return;
     }
@@ -461,7 +512,6 @@ async function startServer() {
       res.status(400).json({ error: "weak_password" });
       return;
     }
-    const email = session.email;
     const firstName = cleanName(req.body?.first_name);
     const lastName = cleanName(req.body?.last_name);
     const phoneCountry = typeof req.body?.phone_country === "string" ? req.body.phone_country.toUpperCase() : "";
@@ -471,50 +521,29 @@ async function startServer() {
       return;
     }
 
-    const apiUrl = (process.env.CRS_API_URL || "").replace(/\/$/, "");
-    if (!apiUrl) {
-      if (isProduction) {
-        console.error("[Signup] CRS_API_URL is not set; cannot create accounts.");
-        res.status(503).json({ error: "unavailable" });
-        return;
-      }
-      console.warn(`[Signup] CRS_API_URL not set (local dev): not creating a real account for ${email}.`);
-    } else {
-      try {
-        const crsRes = await fetch(`${apiUrl}/user/sign-up`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Signup-Key": process.env.CRS_SIGNUP_KEY || "" },
-          body: JSON.stringify({
-            email,
-            password,
-            first_name: firstName,
-            last_name: lastName,
-            phone,
-            phone_country: phoneCountry,
-            language_preference: lang === "id" ? "indo" : "en",
-            email_verified: true,
-          }),
-          signal: AbortSignal.timeout(10_000), // the customer is waiting on a spinner
-        });
-        const data: any = await crsRes.json().catch(() => ({}));
-        if (crsRes.status === 409 || Number(data?.stat_code) === 409) {
-          signupTokens.delete(token);
-          res.status(409).json({ error: "exists" });
-          return;
-        }
-        if (!crsRes.ok || data?.status === false) {
-          console.error(`[Signup] CRS sign-up failed (${crsRes.status}): ${data?.stat_msg || data?.err_response || "unknown"}`);
-          res.status(502).json({ error: "create_failed" });
-          return;
-        }
-      } catch (err: any) {
-        console.error("[Signup] CRS sign-up request failed:", err?.message || err);
-        res.status(502).json({ error: "create_failed" });
-        return;
-      }
+    const r = await callCrs("/user/sign-up", {
+      signup_token: token,
+      password,
+      first_name: firstName,
+      last_name: lastName,
+      phone,
+      language_preference: lang === "id" ? "indo" : "en",
+    });
+    if (r.status === 409) {
+      res.status(409).json({ error: "exists" });
+      return;
     }
+    if (r.status === 410) {
+      res.status(400).json({ error: "session_expired" });
+      return;
+    }
+    if (r.status !== 201 || typeof r.data?.email !== "string") {
+      console.error(`[Signup] sign-up failed (${r.status}): ${r.message}`);
+      res.status(502).json({ error: "create_failed" });
+      return;
+    }
+    const email: string = r.data.email;
 
-    signupTokens.delete(token);
     console.log(`[Signup] Account created for ${email}`);
     const welcome = welcomeEmail(lang, email, undefined, firstName);
     await sendEmail(email, welcome.subject, welcome.text, "sales@zleeperglobal.com", welcome.html);
@@ -539,21 +568,19 @@ async function startServer() {
   // Inquiry endpoint for Free Trial & Demo Requests
   app.post("/api/send-inquiry", async (req, res) => {
     try {
-      const {
-        type, // 'free_trial' | 'demo_request'
-        name,
-        email,
-        phone,
-        location,
-        propertyName,
-        propertyType,
-        rooms,
-        selectedPlan,
-        message,
-      } = req.body;
+      const body = req.body ?? {};
+      const type = formText(body.type, 30); // 'free_trial' | 'demo_request'
+      const name = formText(body.name, 120);
+      const phone = formText(body.phone, 40);
+      const location = formText(body.location, 200);
+      const propertyName = formText(body.propertyName, 120);
+      const propertyType = formText(body.propertyType, 60);
+      const rooms = formText(body.rooms, 20);
+      const selectedPlan = formText(body.selectedPlan, 120);
+      const message = formText(body.message, 5000, true);
 
-      const cleanEmail = typeof email === "string" ? email.trim() : "";
-      if (!isEmail(cleanEmail) || typeof name !== "string" || !name.trim()) {
+      const cleanEmail = typeof body.email === "string" ? body.email.trim() : "";
+      if (!isEmail(cleanEmail) || !name) {
         res.status(400).json({ error: "invalid_input" });
         return;
       }
@@ -572,7 +599,7 @@ async function startServer() {
         timestamp: new Date().toISOString(),
         type: type || 'inquiry',
         name: name || propertyName || 'Valued Prospect',
-        email,
+        email: cleanEmail,
         phone: phone || 'N/A',
         location: location || 'N/A',
         propertyName: propertyName || name || 'N/A',
@@ -635,7 +662,7 @@ ${inquiryRecord.message}
           await transporter.sendMail({
             from: process.env.SMTP_FROM || `"Zleeper Global" <${process.env.SMTP_USER}>`,
             to: 'sales@zleeperglobal.com',
-            replyTo: email,
+            replyTo: cleanEmail,
             subject: mailSubject,
             text: mailBody,
           });
@@ -679,6 +706,17 @@ ${inquiryRecord.message}
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
+
+  // Bad or oversized request bodies: a short answer, never a stack trace.
+  app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const status = Number(err?.status) >= 400 && Number(err?.status) < 500 ? Number(err.status) : 500;
+    if (status === 500) console.error("[Server]", err);
+    res.status(status).json({ error: status === 500 ? "server_error" : "bad_request" });
+  });
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);

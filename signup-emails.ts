@@ -1,4 +1,4 @@
-// Branded emails for the free sign-up flow (verification code + account ready).
+// Branded emails for the free sign-up flow (account ready). The CRS backend sends the verification code.
 // Built with tables and inline styles so they render the same in Gmail, Outlook and Apple Mail.
 // Every email also has a plain-text version for apps that block HTML.
 
@@ -18,16 +18,6 @@ const siteUrl = (override?: string) => (override || process.env.SITE_URL || "htt
 
 const T = {
   en: {
-    code: {
-      subject: (c: string) => `Your Zleeper code: ${c}`,
-      preheader: "Enter this code on the sign-up page. It's valid for 10 minutes.",
-      tag: "Verify your email",
-      title: "Here's your code",
-      titleName: (n: string) => `Hi ${n}, here's your code`,
-      intro: "Enter this code on the Zleeper sign-up page to verify your email.",
-      valid: "Valid for 10 minutes",
-      ignore: "Didn't try to sign up? You can safely ignore this email. Nobody can use your email without this code.",
-    },
     welcome: {
       subject: "Your Zleeper account is ready",
       preheader: "Log in now with the email and password you just created.",
@@ -53,16 +43,6 @@ const T = {
     why: "You're receiving this because this email was used to sign up at zleeperglobal.com.",
   },
   id: {
-    code: {
-      subject: (c: string) => `Kode Zleeper Anda: ${c}`,
-      preheader: "Masukkan kode ini di halaman pendaftaran. Berlaku 10 menit.",
-      tag: "Verifikasi email Anda",
-      title: "Ini kode Anda",
-      titleName: (n: string) => `Halo ${n}, ini kode Anda`,
-      intro: "Masukkan kode ini di halaman pendaftaran Zleeper untuk memverifikasi email Anda.",
-      valid: "Berlaku 10 menit",
-      ignore: "Tidak merasa mendaftar? Abaikan saja email ini. Tidak ada yang bisa memakai email Anda tanpa kode ini.",
-    },
     welcome: {
       subject: "Akun Zleeper Anda sudah siap",
       preheader: "Masuk sekarang dengan email dan kata sandi yang baru Anda buat.",
@@ -128,28 +108,6 @@ ${opts.body}
 
 const tag = (text: string, bg: string) =>
   `<span style="display:inline-block;background:${bg};border:2px solid ${C.ink};border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.ink};">${esc(text)}</span>`;
-
-export function codeEmail(lang: EmailLang, code: string, site?: string, firstName?: string): Email {
-  const t = T[lang].code;
-  const title = firstName ? t.titleName(firstName) : t.title;
-  const spaced = code.split("").join(" ");
-  const body = `
-      ${tag(t.tag, C.mint)}
-      <h1 style="margin:18px 0 8px;font-size:30px;line-height:36px;font-weight:800;color:${C.ink};">${esc(title)}</h1>
-      <p style="margin:0 0 24px;font-size:16px;line-height:24px;color:${C.muted};">${esc(t.intro)}</p>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-        <tr><td align="center" style="background:${C.moon};border:3px solid ${C.ink};border-radius:18px;padding:22px 12px;">
-          <div style="font-family:'Courier New',Courier,monospace;font-size:40px;line-height:44px;font-weight:800;letter-spacing:6px;color:${C.ink};">${esc(spaced)}</div>
-          <div style="margin-top:8px;font-size:13px;font-weight:700;color:${C.ink};">&#9201; ${esc(t.valid)}</div>
-        </td></tr>
-      </table>
-      <p style="margin:24px 0 0;padding-top:18px;border-top:2px dashed #d5deeb;font-size:13px;line-height:20px;color:${C.muted};">${esc(t.ignore)}</p>`;
-  return {
-    subject: t.subject(code),
-    html: frame({ lang, preheader: t.preheader, body, site }),
-    text: [title, "", `${t.intro}`, "", code, `(${t.valid})`, "", t.ignore, "", "Zleeper"].join("\n"),
-  };
-}
 
 export function welcomeEmail(lang: EmailLang, email: string, site?: string, firstName?: string): Email {
   const t = T[lang].welcome;

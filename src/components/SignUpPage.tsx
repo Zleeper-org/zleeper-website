@@ -45,8 +45,8 @@ export const getPricingDetails = (type: 'hotel' | 'villa', roomCount: number) =>
 
 const CRS_LOGIN_URL = 'https://crs.zleeperglobal.com/login';
 
-/** At least 8 characters, with at least one letter and one number (same rule as the server). */
-const isPasswordStrong = (pw: string) => pw.length >= 8 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
+/** 8 characters to 72 bytes, with at least one letter and one number (same rule as the server). */
+const isPasswordStrong = (pw: string) => pw.length >= 8 && new TextEncoder().encode(pw).length <= 72 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 type Step = 'details' | 'code' | 'password' | 'done';
@@ -137,10 +137,10 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
       const r = await post('/api/signup/send-code', { email: email.trim().toLowerCase(), lang, first_name: cleanName(firstName) });
       if (r.ok) {
         setCode('');
-        setResendIn(r.data?.resendAfter || 60);
+        setResendIn(r.data?.resendAfter || 180);
         setStep('code');
       } else if (r.data?.error === 'wait') {
-        setResendIn(r.data?.retryAfter || 60);
+        setResendIn(r.data?.retryAfter || 180);
         if (step === 'details') setStep('code');
         else setError(L.errors.wait);
       } else if (r.status === 429) {
@@ -174,11 +174,13 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
         setError(L.errors.codeExpired);
       } else if (r.status === 429) {
         setError(L.errors.tooMany);
+      } else if (r.status >= 500) {
+        setError(L.errors.unavailable);
       } else {
         setError(L.errors.codeInvalid);
       }
     } catch {
-      setError(L.errors.codeInvalid);
+      setError(L.errors.unavailable);
     } finally {
       setBusy(false);
     }
@@ -221,6 +223,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
       } else if (r.data?.error === 'invalid_details') {
         setError(L.errors.create);
         setStep('details');
+      } else if (r.status === 429) {
+        setError(L.errors.tooMany);
       } else {
         setError(L.errors.create);
       }
