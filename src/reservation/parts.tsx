@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { BedDouble, Check, ChevronLeft, ChevronRight, Copy as CopyIcon, Minus, Plus, Users } from 'lucide-react';
+import { BedDouble, Check, ChevronLeft, ChevronRight, Copy as CopyIcon, Coffee, Minus, Plus, Users } from 'lucide-react';
 import type { PageRoomType, RoomAvailability } from './api';
 import type { Copy } from './copy';
-import { formatMoney } from './logic';
+import { chosenPlan, formatMoney, plansOf } from './logic';
 
 type Lang = 'en' | 'id';
 
@@ -99,9 +99,15 @@ export const RoomCard: React.FC<{
   canAdd: boolean;
   loading: boolean;
   onCount: (n: number) => void;
-}> = ({ room, availability, nights, currency, lang, copy, count, canAdd, loading, onCount }) => {
+  /** The chosen rate plan ('' = the first one). */
+  planId: string;
+  onPlan: (id: string) => void;
+}> = ({ room, availability, nights, currency, lang, copy, count, canAdd, loading, onCount, planId, onPlan }) => {
   const money = (v: number) => formatMoney(v, currency, lang);
-  const quote = availability && !availability.problem ? availability.quote : null;
+  const open = !!availability && !availability.problem;
+  const plans = open ? plansOf(availability) : [];
+  const plan = open ? chosenPlan(availability, planId) : null;
+  const quote = plan;
   const discounted = quote && quote.discount > 0;
   // Nightly price before tax: after the discount, and before it for the crossed-out price.
   const n = Math.max(nights, 1);
@@ -163,6 +169,45 @@ export const RoomCard: React.FC<{
               <span className="text-[13px] text-ink/50">{copy.room.perNight}</span>
             </p>
           ) : null}
+
+          {quote && plans.length > 1 && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-[13px] font-bold text-ink">{copy.room.ratePlans}</legend>
+              {plans.map((p) => {
+                const on = p.id === plan!.id;
+                return (
+                  <label
+                    key={p.id || 'default'}
+                    className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition ${
+                      on ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-ink/15 hover:border-ink/30'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={`plan-${room.id}`}
+                      value={p.id}
+                      checked={on}
+                      onChange={() => onPlan(p.id)}
+                      className="h-4 w-4 shrink-0 accent-[var(--brand)]"
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-[14px] font-bold leading-snug text-ink">{p.name || copy.room.standardRate}</span>
+                      {p.meal_plan && p.meal_plan !== p.name && (
+                        <span className="inline-flex items-center gap-1 text-[12px] text-ink/50">
+                          <Coffee className="h-3.5 w-3.5" />
+                          {p.meal_plan}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[14px] font-bold text-ink tabular-nums">{money(p.total)}</span>
+                      <span className="block text-[11px] text-ink/50">{copy.room.perStay(nights)}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
 
           {quote &&
             (count === 0 ? (

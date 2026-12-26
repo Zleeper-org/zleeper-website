@@ -29,6 +29,7 @@ import {
   canAdd,
   checkStay,
   defaultStay,
+  fitPlans,
   fitSelection,
   formatDate,
   formatMoney,
@@ -39,6 +40,7 @@ import {
   nightsBetween,
   addDays,
   selectedCount,
+  selectionLines,
   selectionRooms,
   selectionTotals,
   setCount,
@@ -46,6 +48,7 @@ import {
   validateGuest,
   type GuestField,
   type GuestForm,
+  type PlanChoice,
   type Selection,
 } from './logic';
 import { CopyRow, Field, inputClass, PhotoSlider, RoomCard, Stepper } from './parts';
@@ -67,7 +70,19 @@ const emptyForm: GuestForm = {
 };
 
 const STAY_CODES = new Set(['invalid_dates', 'past', 'same_day_closed', 'too_far', 'min_nights', 'max_nights']);
-const ROOM_CODES = new Set(['room_type', 'min_stay', 'max_stay', 'too_many_guests', 'no_rate', 'sold_out', 'not_created', 'unavailable']);
+const ROOM_CODES = new Set([
+  'room_type',
+  'rate_plan',
+  'rate_plan_closed',
+  'min_stay',
+  'max_stay',
+  'too_many_guests',
+  'stop_sell',
+  'no_rate',
+  'sold_out',
+  'not_created',
+  'unavailable',
+]);
 const FIELD_CODES: Record<string, GuestField> = {
   first_name: 'first_name',
   email: 'email',
@@ -102,6 +117,7 @@ export function ReservationPage({ slug }: { slug: string }) {
   const availRequest = useRef(0);
 
   const [selection, setSelection] = useState<Selection>({});
+  const [plans, setPlans] = useState<PlanChoice>({});
   const [step, setStep] = useState<Step>('rooms');
   const [form, setForm] = useState<GuestForm>(emptyForm);
   const [honeypot, setHoneypot] = useState('');
@@ -186,6 +202,7 @@ export function ReservationPage({ slug }: { slug: string }) {
           if (id !== availRequest.current) return;
           setAvailability(a);
           setSelection((sel) => fitSelection(sel, a));
+          setPlans((p) => fitPlans(p, a));
         })
         .catch(() => id === availRequest.current && setAvailability(null))
         .finally(() => id === availRequest.current && setAvailLoading(false));
@@ -197,11 +214,12 @@ export function ReservationPage({ slug }: { slug: string }) {
     const a = await fetchAvailability(slug, { checkIn, checkOut, adults, children }).catch(() => null);
     setAvailability(a);
     setSelection((sel) => fitSelection(sel, a));
+    setPlans((p) => fitPlans(p, a));
     return a;
   };
 
   const roomTypes = data?.room_types ?? [];
-  const totals = useMemo(() => selectionTotals(selection, availability), [selection, availability]);
+  const totals = useMemo(() => selectionTotals(selection, availability, plans), [selection, availability, plans]);
   const count = selectedCount(selection);
   const serverStayProblem = availability?.stay_problem || '';
   const shownStayProblem = stayProblem || serverStayProblem;
@@ -251,7 +269,7 @@ export function ReservationPage({ slug }: { slug: string }) {
       const res = await sendReservation(slug, {
         check_in: checkIn,
         check_out: checkOut,
-        rooms: selectionRooms(selection, adults, children),
+        rooms: selectionRooms(selection, adults, children, availability, plans),
         guest: {
           first_name: form.first_name.trim(),
           last_name: form.last_name.trim(),
@@ -304,6 +322,7 @@ export function ReservationPage({ slug }: { slug: string }) {
   const startOver = () => {
     setResult(null);
     setSelection({});
+    setPlans({});
     setForm({ ...emptyForm, payment_method: page && page.payments.length === 1 ? page.payments[0] : '' });
     setStep('rooms');
     loadPage()
@@ -560,6 +579,8 @@ export function ReservationPage({ slug }: { slug: string }) {
                           canAdd={canAdd(selection, rt.id, availability)}
                           loading={availLoading && !availability}
                           onCount={(n) => setSelection((s) => setCount(s, rt.id, n, availability))}
+                          planId={plans[rt.id] || ''}
+                          onPlan={(id) => setPlans((p) => ({ ...p, [rt.id]: id }))}
                         />
                       ))}
                     </div>
@@ -692,7 +713,12 @@ export function ReservationPage({ slug }: { slug: string }) {
                   count={count}
                   totals={totals}
                   money={money}
-                  roomNames={Object.entries(selection).map(([id, n]) => `${n} × ${roomTypes.find((r) => r.id === id)?.name ?? ''}`)}
+                  roomNames={selectionLines(
+                    selection,
+                    Object.fromEntries(roomTypes.map((r) => [r.id, r.name])),
+                    availability,
+                    plans,
+                  )}
                   showContinue={step === 'rooms'}
                   onContinue={goToDetails}
                 />
@@ -941,7 +967,8 @@ const Confirmation: React.FC<{ result: ReservationResult; data: PublicPage; lang
             {result.rooms.map((r, i) => (
               <li key={i} className="flex justify-between gap-3">
                 <span>
-                  {r.name} · {copy.room.sleeps(r.adults, r.children)}
+                  {r.name}
+                  {r.rate_plan_name ? ` · ${r.rate_plan_name}` : ''} · {copy.room.sleeps(r.adults, r.children)}
                 </span>
                 <span>{money(r.quote.total)}</span>
               </li>

@@ -89,11 +89,23 @@ export interface Quote {
   total: number;
 }
 
+/** A rate plan ("Room only", "Bed & breakfast") priced for one room for the whole stay. */
+export interface RatePlanQuote extends Quote {
+  /** '' for a room type without rate plans (sold at its usual price). */
+  id: string;
+  name: string;
+  meal_plan: string;
+  average_nightly: number;
+}
+
 export interface RoomAvailability {
   room_type_id: string;
   available_units: number;
   /** '' when the room can be reserved for this stay. */
   problem: string;
+  /** The plans the guest can choose for this stay (Room only first). Older APIs leave it out. */
+  rate_plans?: RatePlanQuote[];
+  /** The default plan's quote (Room only), else the cheapest plan's. */
   quote: Quote | null;
   average_nightly: number;
 }
@@ -114,7 +126,7 @@ export interface Availability {
 export interface ReservationRequest {
   check_in: string;
   check_out: string;
-  rooms: { room_type_id: string; adults: number; children: number }[];
+  rooms: { room_type_id: string; rate_plan_id: string; adults: number; children: number }[];
   guest: { first_name: string; last_name: string; email: string; phone: string };
   special_request: string;
   payment_method: PaymentMethod;
@@ -131,7 +143,16 @@ export interface ReservationResult {
   check_in: string;
   check_out: string;
   nights: number;
-  rooms: { room_type_id: string; name: string; adults: number; children: number; quote: Quote }[];
+  rooms: {
+    room_type_id: string;
+    name: string;
+    rate_plan_id?: string;
+    rate_plan_name?: string;
+    meal_plan?: string;
+    adults: number;
+    children: number;
+    quote: Quote;
+  }[];
   currency: string;
   subtotal: number;
   discount: number;

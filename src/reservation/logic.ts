@@ -1,7 +1,7 @@
 // Pure helpers for the guest reservation page (no React, no network), so they can be
 // unit-tested once the site has a test runner. The API checks everything again.
 
-import type { Availability, PageSettings, PaymentMethod } from './api';
+import type { Availability, PageSettings, PaymentMethod, RatePlanQuote, RoomAvailability } from './api';
 
 /** Rooms one reservation can hold (same limit as the API). */
 export const MAX_ROOMS = 5;
@@ -106,20 +106,45 @@ export function validateGuest(form: GuestForm, payments: PaymentMethod[]): Parti
 /** Rooms chosen, by room type id. */
 export type Selection = Record<string, number>;
 
+/** The rate plan chosen on each room card, by room type id ('' or missing: the first plan). */
+export type PlanChoice = Record<string, string>;
+
 export const selectedCount = (sel: Selection) => Object.values(sel).reduce((a, b) => a + b, 0);
 
-/** How many of a room type the guest can still add. */
+const roomOf = (availability: Availability | null, roomTypeId: string) =>
+  availability?.rooms.find((r) => r.room_type_id === roomTypeId);
+
+/**
+ * The plans a guest can choose for a room. Older APIs send only `quote`: that becomes one plan
+ * with no id (the room's usual price).
+ */
+export function plansOf(room: RoomAvailability | null | undefined): RatePlanQuote[] {
+  if (!room) return [];
+  if (room.rate_plans) return room.rate_plans;
+  return room.quote ? [{ ...room.quote, id: '', name: '', meal_plan: '', average_nightly: room.average_nightly }] : [];
+}
+
+/** The chosen plan when it is still offered for these dates, else the first one (Room only). */
+export function chosenPlan(room: RoomAvailability | null | undefined, planId: string | undefined): RatePlanQuote | null {
+  const plans = plansOf(room);
+  return plans.find((p) => p.id === planId) ?? plans[0] ?? null;
+}
+
+/** Whether the room can be reserved for this stay at all. */
+const sellable = (room: RoomAvailability | undefined) => !!room && !room.problem && plansOf(room).length > 0;
+
+/** Whether the guest can add one more of a room type. */
 export function canAdd(sel: Selection, roomTypeId: string, availability: Availability | null): boolean {
-  const room = availability?.rooms.find((r) => r.room_type_id === roomTypeId);
-  if (!room || room.problem || !room.quote) return false;
-  return (sel[roomTypeId] || 0) < room.available_units && selectedCount(sel) < MAX_ROOMS;
+  const room = roomOf(availability, roomTypeId);
+  if (!sellable(room)) return false;
+  return (sel[roomTypeId] || 0) < room!.available_units && selectedCount(sel) < MAX_ROOMS;
 }
 
 /** Changes the count of a room type, keeping it between 0 and what's free. */
 export function setCount(sel: Selection, roomTypeId: string, count: number, availability: Availability | null): Selection {
-  const room = availability?.rooms.find((r) => r.room_type_id === roomTypeId);
+  const room = roomOf(availability, roomTypeId);
   const others = selectedCount(sel) - (sel[roomTypeId] || 0);
-  const max = room && !room.problem && room.quote ? Math.min(room.available_units, MAX_ROOMS - others) : 0;
+  const max = sellable(room) ? Math.min(room!.available_units, MAX_ROOMS - others) : 0;
   const next = { ...sel };
   const n = Math.max(0, Math.min(max, Math.floor(count)));
   if (n > 0) next[roomTypeId] = n;
@@ -134,11 +159,20 @@ export function fitSelection(sel: Selection, availability: Availability | null):
   return next;
 }
 
-/** Price of the chosen rooms for the stay, as the API will charge it. */
-export function selectionTotals(sel: Selection, availability: Availability | null) {
+/** Forgets plan choices that are no longer offered (closed on the new dates). */
+export function fitPlans(plans: PlanChoice, availability: Availability | null): PlanChoice {
+  const next: PlanChoice = {};
+  for (const [roomTypeId, planId] of Object.entries(plans)) {
+    if (plansOf(roomOf(availability, roomTypeId)).some((p) => p.id === planId)) next[roomTypeId] = planId;
+  }
+  return next;
+}
+
+/** Price of the chosen rooms on their plans for the stay, as the API will charge it. */
+export function selectionTotals(sel: Selection, availability: Availability | null, plans: PlanChoice = {}) {
   const t = { subtotal: 0, discount: 0, tax: 0, total: 0 };
   for (const [id, n] of Object.entries(sel)) {
-    const q = availability?.rooms.find((r) => r.room_type_id === id)?.quote;
+    const q = chosenPlan(roomOf(availability, id), plans[id]);
     if (!q) continue;
     t.subtotal += q.subtotal * n;
     t.discount += q.discount * n;
@@ -149,11 +183,31 @@ export function selectionTotals(sel: Selection, availability: Availability | nul
   return { subtotal: r(t.subtotal), discount: r(t.discount), tax: r(t.tax), total: r(t.total) };
 }
 
-/** The rooms part of the reservation request: one entry per room. */
-export const selectionRooms = (sel: Selection, adults: number, children: number) =>
-  Object.entries(sel).flatMap(([room_type_id, n]) =>
-    Array.from({ length: n }, () => ({ room_type_id, adults, children })),
-  );
+/** The rooms part of the reservation request: one entry per room, on its chosen plan. */
+export const selectionRooms = (
+  sel: Selection,
+  adults: number,
+  children: number,
+  availability: Availability | null = null,
+  plans: PlanChoice = {},
+) =>
+  Object.entries(sel).flatMap(([room_type_id, n]) => {
+    const rate_plan_id = chosenPlan(roomOf(availability, room_type_id), plans[room_type_id])?.id ?? '';
+    return Array.from({ length: n }, () => ({ room_type_id, rate_plan_id, adults, children }));
+  });
+
+/** "2 × Deluxe · Bed & breakfast" lines for the summary. */
+export const selectionLines = (
+  sel: Selection,
+  names: Record<string, string>,
+  availability: Availability | null,
+  plans: PlanChoice = {},
+) =>
+  Object.entries(sel).map(([id, n]) => {
+    const plan = chosenPlan(roomOf(availability, id), plans[id]);
+    const label = plansOf(roomOf(availability, id)).length > 1 && plan?.name ? ` · ${plan.name}` : '';
+    return `${n} × ${names[id] ?? ''}${label}`;
+  });
 
 const ZERO_DECIMALS = new Set(['IDR', 'JPY', 'KRW', 'VND', 'CLP', 'ISK', 'HUF', 'TWD']);
 
