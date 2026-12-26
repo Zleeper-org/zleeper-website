@@ -34,12 +34,13 @@ Deploy it the same way as the CRS: one container on the CRS host, reverse-proxie
 | GET | `/api/health` | Health check → `{"status":"ok"}` |
 | POST | `/api/send-inquiry` | Demo form → email to **sales@zleeperglobal.com** via SMTP (5 per IP per 15 min) |
 | GET | `/api/stripe/config` | Tells the browser whether Stripe is configured |
-| POST | `/api/signup/send-code` | Free sign-up step 1: emails a 6-digit verification code |
-| POST | `/api/signup/verify-code` | Step 2: checks the code |
-| POST | `/api/signup` | Step 3: creates the CRS account via the backend's `POST /user/sign-up` (see `docs/backend-signup-api.md`), emails the customer and sales |
+| POST | `/api/signup/send-code` | Free sign-up step 1: the backend emails a 6-digit code (see `docs/backend-signup-api.md`) |
+| POST | `/api/signup/verify-code` | Step 2: the backend checks the code |
+| POST | `/api/signup` | Step 3: creates the CRS account via the backend's `POST /user/sign-up`, then emails the customer and sales |
 | POST | `/api/stripe/webhook` (also `/api/stripe`) | Stripe webhook; verifies signature with raw body |
 | POST | `/api/meta-capi` | Meta Conversions API: only the site's own events (Lead, DemoFormSubmitted, CompleteRegistration, PageView, ViewContent, Contact) |
 
+- **Hotels' reservation pages:** `/reservation/<slug>` is a hotel's own page, published from the CRS (Booking engine). Guests see live rooms and prices and send a reservation, paid at the property or by bank transfer. The page calls the Zleeper API **from the browser** (public endpoints under `/booking-engine/public/`, contract in the API repo's `docs/booking-engine-api.md`), so it needs `VITE_ZLEEPER_API_URL` at build time (section 4). It loads on its own: no marketing scripts, no Meta pixel, no language switcher.
 - **Commands:** `npm ci`, `npm run build`, `npm start` (needs `NODE_ENV=production`).
 - **Pricing shown on the site:** Hotel/Resort $20/mo for 1–3 rooms + $5 per extra room; Villa $15/mo for 1–2 units + $6 per extra unit. Sign-up is free; billing starts when a customer connects a property (CRS, later).
 
@@ -63,14 +64,15 @@ Put these in `.env` next to `docker-compose.yaml` on the server. `.env.example` 
 
 | Variable | Required | Notes |
 |---|---|---|
-| `APP_URL` | yes | `https://zleeperglobal.com`. Stripe returns customers here; it overrides any URL the browser sends. Already set in `docker-compose.yaml`. |
+| `APP_URL` | yes | `https://zleeperglobal.com`. Stripe returns customers here, and form posts from any other website are refused. Already set in `docker-compose.yaml`. |
 | `SMTP_HOST` | yes | Default `smtp.gmail.com` |
 | `SMTP_PORT` | yes | `587` (STARTTLS) or `465` (SSL) |
 | `SMTP_USER` | yes | Mailbox that sends the emails |
 | `SMTP_PASS` | yes | For Gmail: an **App Password**, not the account password |
 | `SMTP_FROM` | no | e.g. `"Zleeper Global <sales@zleeperglobal.com>"` |
 | `CRS_API_URL` | yes | CRS backend base URL, e.g. `https://<backend-host>/zleeper_api`. Needed for sign-up. |
-| `CRS_SIGNUP_KEY` | yes | Shared secret for the backend's sign-up endpoint (see `docs/backend-signup-api.md`). |
+| `CRS_SIGNUP_KEY` | yes | Shared secret for the backend's sign-up endpoints. Set the same value on the backend (see `docs/backend-signup-api.md`). |
+| `VITE_ZLEEPER_API_URL` | yes, **at build time** | Zleeper API base URL for hotels' reservation pages, same value as `CRS_API_URL`. Vite builds it into the browser code: `docker compose build` passes it from `.env` as a build argument, and on a hosting platform it goes in the project's build settings. Rebuild after changing it. |
 | `STRIPE_SECRET_KEY` | later | `sk_live_…` (not used by sign-up any more; kept for billing later) |
 | `STRIPE_PUBLISHABLE_KEY` | later | `pk_live_…` |
 | `STRIPE_WEBHOOK_SECRET` | later | `whsec_…` from the webhook created in section 8 |
@@ -81,8 +83,9 @@ Put these in `.env` next to `docker-compose.yaml` on the server. `.env.example` 
 `PORT` (3000) and `NODE_ENV` (production) are set in the image.
 
 **What breaks if something is missing:**
-- **No `CRS_API_URL` (production):** sign-up shows "We couldn't create your account" and no account is created. (Local development without it skips the backend call.)
-- **No SMTP (production):** sign-up can't send verification codes and the demo form can't reach sales, so both show a polite error instead of pretending.
+- **No `VITE_ZLEEPER_API_URL` at build time:** hotels' reservation pages show a "reload" message instead of rooms. The rest of the site works.
+- **No `CRS_API_URL` or `CRS_SIGNUP_KEY`:** sign-up shows an error at the first step and no code is sent. This also applies to local development.
+- **No SMTP (production):** the demo form can't reach sales and shows a polite error. Sign-up still works, because the backend emails the codes, but the welcome email and the sales notice are not sent.
 - **No `STRIPE_WEBHOOK_SECRET` (production):** Stripe webhook calls are rejected. Sign-up no longer uses Stripe.
 
 ---
@@ -208,6 +211,11 @@ Keep MX / TXT (email, SPF, DKIM) records **unchanged**: sales@zleeperglobal.com 
 
 ## 9. Acceptance checklist
 
+**Reservation pages** (needs a property published from the CRS, and the API allowing the site's origin: by default `https://zleeperglobal.com` and `https://www`; other origins go in the API's `BOOKING_ENGINE_ORIGINS`):
+- [ ] `https://zleeperglobal.com/reservation/<slug>` shows the hotel's cover, rooms and prices for tomorrow; changing dates or guests updates the prices.
+- [ ] `https://zleeperglobal.com/reservation/not-a-page` shows "This page isn't available".
+- [ ] A test reservation shows the reference (and the bank details for bank transfer), and appears in the CRS reservations as "Booking engine", unpaid.
+
 - [ ] `https://zleeperglobal.com` loads over HTTPS; `www` redirects to it.
 - [ ] Deep links load directly (no 404): `/blog`, `/blog/what-is-a-hotel-channel-manager`, `/privacy-policy`, `/sign-up`.
 - [ ] Language switcher changes the home page, blog and privacy page (e.g. to Bahasa Indonesia and back).
@@ -234,5 +242,6 @@ Keep MX / TXT (email, SPF, DKIM) records **unchanged**: sales@zleeperglobal.com 
 ## 11. Known notes
 
 - The repo still contains `vite` as a runtime dependency because `server.ts` imports it for dev mode. It is only *used* when `NODE_ENV` is not `production`.
+- Reservation pages call the Zleeper API directly from the browser; the API limits requests per visitor (Cloudflare's `CF-Connecting-IP`), so keep the API behind Cloudflare too.
 - The browser loads Google Fonts, Material Symbols and the Meta pixel from their CDNs, and calls `ipapi.co` once (2 s timeout) to guess the visitor's language on the first visit.
-- Nothing is stored on disk: no database, no volumes. Sign-up codes and rate limits live in memory, so run **exactly one** container; a restart only means customers mid-sign-up click "Resend code".
+- Nothing is stored on disk: no database, no volumes. Sign-up codes live in the backend. The per-visitor rate limits live in memory, so run **exactly one** container; a restart only resets those limits.

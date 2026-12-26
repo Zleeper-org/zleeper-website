@@ -7,6 +7,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# Read by the browser code at build time (hotels' reservation pages call the Zleeper API).
+ARG VITE_ZLEEPER_API_URL
+ENV VITE_ZLEEPER_API_URL=$VITE_ZLEEPER_API_URL
 RUN npm run build
 
 # Run with production dependencies only.
