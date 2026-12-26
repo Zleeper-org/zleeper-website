@@ -4,6 +4,9 @@ services:
     build:
       dockerfile: Dockerfile
       context: .
+      args:
+        # Built into the browser code; taken from .env next to this file.
+        VITE_ZLEEPER_API_URL: ${VITE_ZLEEPER_API_URL:-}
     platform: linux/amd64
     container_name: zleeper-website
     restart: always
