@@ -87,6 +87,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   const [error, setError] = useState('');
   const [errorLogin, setErrorLogin] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const [hp, setHp] = useState(''); // honeypot: hidden from people, only bots fill it
 
   const cardRef = useRef<HTMLDivElement>(null);
   const focusRef = useRef<HTMLInputElement>(null);
@@ -134,7 +135,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
     }
     setBusy(true);
     try {
-      const r = await post('/api/signup/send-code', { email: email.trim().toLowerCase(), lang, first_name: cleanName(firstName) });
+      const r = await post('/api/signup/send-code', { email: email.trim().toLowerCase(), lang, first_name: cleanName(firstName), zl_hp: hp });
       if (r.ok) {
         setCode('');
         setResendIn(r.data?.resendAfter || 180);
@@ -448,6 +449,13 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
                       className={`${field} mt-2`}
                     />
                   </label>
+                  {/* Honeypot: off-screen and skipped by keyboard and screen readers, so only bots fill it. */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+                    <label>
+                      Leave this empty
+                      <input type="text" name="zl_hp" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
+                    </label>
+                  </div>
                   <PrimaryButton label={L.sendCode} busyLabel={L.sending} icon="mail" />
                 </>
               )}
