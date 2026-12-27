@@ -34,6 +34,8 @@ export function App() {
     const params = new URLSearchParams(window.location.search);
     return (
       path === '/sign-up' ||
+      path === '/sign-up/success' ||
+      path === '/sign-up/success/' ||
       path === '/signup' ||
       path === '/register' ||
       hash === '#sign-up' ||
@@ -150,7 +152,7 @@ export function App() {
       } else if (p === '/blog' || p.startsWith('/blog') || p.startsWith('/insights') || p.startsWith('/article')) {
         setCurrentView('blog-hub');
         setActiveNav('blog');
-      } else if (p === '/sign-up' || p === '/signup' || p === '/register') {
+      } else if (p === '/sign-up' || p.startsWith('/sign-up/success') || p === '/signup' || p === '/register') {
         setCurrentView('signup');
       } else {
         setCurrentView('home');
@@ -323,7 +325,7 @@ export function App() {
     setConnectingChannel(undefined);
     setSignUpType(undefined);
     const path = window.location.pathname.toLowerCase();
-    if (path === '/sign-up' || path === '/signup' || path === '/register') {
+    if (path === '/sign-up' || path.startsWith('/sign-up/success') || path === '/signup' || path === '/register') {
       window.history.pushState({}, '', '/');
     }
     setCurrentView('home');

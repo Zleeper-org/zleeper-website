@@ -51,6 +51,24 @@ const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 type Step = 'details' | 'code' | 'password' | 'done';
 
+/** The success screen has its own URL so ad platforms (Meta) can use it as a conversion page. */
+export const SIGNUP_SUCCESS_PATH = '/sign-up/success';
+const SUCCESS_KEY = 'zleeper_signup_success';
+type SuccessInfo = { firstName: string; email: string; tracked?: boolean };
+
+const readSuccess = (): SuccessInfo | null => {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(SUCCESS_KEY) || 'null');
+    return v && typeof v.email === 'string' ? v : null;
+  } catch {
+    return null;
+  }
+};
+const writeSuccess = (v: SuccessInfo) => {
+  try { sessionStorage.setItem(SUCCESS_KEY, JSON.stringify(v)); } catch { /* private mode */ }
+};
+export const isSignUpSuccessPath = () => window.location.pathname.toLowerCase().replace(/\/+$/, '') === SIGNUP_SUCCESS_PATH;
+
 const cleanName = (v: string) => v.replace(/\s+/g, ' ').trim();
 /** Same rule as the server: has a letter, no markup or e-mail characters. */
 const isName = (v: string) => /\p{L}/u.test(v) && !/[<>{}\[\]\\/@]/.test(v);
@@ -66,8 +84,10 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   const L = useSiteCopy().join;
   const lang = language === 'id' ? 'id' : 'en';
 
-  const [step, setStep] = useState<Step>('details');
-  const [firstName, setFirstName] = useState('');
+  // On /sign-up/success, show the success screen for the account just created in this tab.
+  const [success] = useState(() => (isSignUpSuccessPath() ? readSuccess() : null));
+  const [step, setStep] = useState<Step>(success ? 'done' : 'details');
+  const [firstName, setFirstName] = useState(success?.firstName || '');
   const [lastName, setLastName] = useState('');
   const [country, setCountry] = useState(() => guessCountry(language));
   const [countryPicked, setCountryPicked] = useState(false);
@@ -77,7 +97,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   }, [language, countryPicked]);
   const [phone, setPhone] = useState('');
   const [phoneInvalid, setPhoneInvalid] = useState(false);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(success?.email || '');
   const [code, setCode] = useState('');
   const [token, setToken] = useState('');
   const [password, setPassword] = useState('');
@@ -87,6 +107,21 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   const [error, setError] = useState('');
   const [errorLogin, setErrorLogin] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const [hp, setHp] = useState(''); // honeypot: hidden from people, only bots fill it
+
+  // Opened /sign-up/success without signing up in this tab: send them to the form, so the
+  // conversion page is only ever seen after a real sign-up.
+  useEffect(() => {
+    if (isSignUpSuccessPath() && !success) window.location.replace('/sign-up');
+  }, [success]);
+
+  // Count the registration once, on the success page (a refresh doesn't count it again).
+  useEffect(() => {
+    const saved = success && readSuccess();
+    if (!saved || saved.tracked) return;
+    writeSuccess({ ...saved, tracked: true });
+    trackRegistrationEvent({ propertyName: '', email: success.email, planName: 'Free account' }).catch(() => {});
+  }, [success]);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const focusRef = useRef<HTMLInputElement>(null);
@@ -134,7 +169,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
     }
     setBusy(true);
     try {
-      const r = await post('/api/signup/send-code', { email: email.trim().toLowerCase(), lang, first_name: cleanName(firstName) });
+      const r = await post('/api/signup/send-code', { email: email.trim().toLowerCase(), lang, first_name: cleanName(firstName), zl_hp: hp });
       if (r.ok) {
         setCode('');
         setResendIn(r.data?.resendAfter || 180);
@@ -211,8 +246,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
         setPassword('');
         setConfirmPassword('');
         setToken('');
-        trackRegistrationEvent({ propertyName: '', email: email.trim(), planName: 'Free account' }).catch(() => {});
-        setStep('done');
+        // Load the success screen as its own page: a real page view at /sign-up/success.
+        writeSuccess({ firstName: cleanName(firstName), email: email.trim() });
+        window.location.assign(SIGNUP_SUCCESS_PATH);
       } else if (r.status === 409) {
         setError(L.errors.exists);
         setErrorLogin(true);
@@ -448,6 +484,13 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
                       className={`${field} mt-2`}
                     />
                   </label>
+                  {/* Honeypot: off-screen and skipped by keyboard and screen readers, so only bots fill it. */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+                    <label>
+                      Leave this empty
+                      <input type="text" name="zl_hp" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
+                    </label>
+                  </div>
                   <PrimaryButton label={L.sendCode} busyLabel={L.sending} icon="mail" />
                 </>
               )}

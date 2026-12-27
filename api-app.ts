@@ -447,6 +447,12 @@ export function createApiApp() {
       res.status(429).json({ error: "too_many" });
       return;
     }
+    // Hidden field people never see: only bots fill it. Answer as if it worked and send nothing.
+    if (typeof req.body?.zl_hp === "string" && req.body.zl_hp.trim()) {
+      console.warn("[Signup] honeypot filled, code not sent");
+      res.json({ success: true, resendAfter: 180 });
+      return;
+    }
     const r = await callCrs("/user/sign-up/send-otp", {
       email,
       first_name: cleanName(req.body?.first_name),
