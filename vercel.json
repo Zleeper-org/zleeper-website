@@ -9,7 +9,8 @@
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/alternatif-channel-manager-hotel/?", "destination": "/alternatif-channel-manager-hotel/index.html" },
+    { "source": "/alternatif-channel-manager-hotel", "destination": "/alternatif-channel-manager-hotel/index.html" },
+    { "source": "/alternatif-channel-manager-hotel/", "destination": "/alternatif-channel-manager-hotel/index.html" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [
