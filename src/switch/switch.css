@@ -1,0 +1,30 @@
+/* Animations for the switch landing page. All respect reduced motion. */
+@keyframes lp-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+.lp-pop { animation: lp-pop .28s ease-out both; }
+
+@keyframes lp-drop { 0% { opacity: 0; transform: translateY(-14px) scale(.9); } 70% { transform: translateY(2px); } 100% { opacity: 1; transform: none; } }
+.lp-drop { animation: lp-drop .45s cubic-bezier(.2,.9,.3,1.3) both; }
+
+@keyframes lp-flash { 0% { background: #fff; } 30% { background: #fff3c4; border-color: #0a1f44; } 100% { background: #fff; } }
+.lp-flash { animation: lp-flash .9s ease-out both; }
+
+/* A box hops along the arc from the old channel manager to Zleeper, then fades. */
+@keyframes lp-hop {
+  0% { left: 0%; top: 52px; opacity: 0; }
+  8% { opacity: 1; }
+  50% { left: 40%; top: 0px; }
+  88% { opacity: 1; }
+  100% { left: 78%; top: 52px; opacity: 0; }
+}
+.lp-hop { animation: lp-hop 3.3s ease-in-out infinite both; }
+
+/* Zleepi typing dots */
+@keyframes lp-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+.lp-dot { animation: lp-dot 1s ease-in-out infinite; }
+
+details > summary::-webkit-details-marker { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-pop, .lp-drop, .lp-flash, .lp-hop, .lp-dot, .animate-bob, .road-flow { animation: none !important; }
+  .lp-hop { opacity: 1; position: static; display: inline-flex; margin: 0 2px; }
+}
