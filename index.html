@@ -1,6 +1,20 @@
 <!doctype html>
 <html class="scroll-smooth" lang="en">
   <head>
+    <!-- Google tag (GTM-56KHCLQT) -->
+    <script>
+      // Hotels' reservation pages (/reservation/...) are for their guests: no Zleeper tracking there.
+      if (!/^\/reservation(\/|$)/i.test(location.pathname)) {
+        var gt = document.createElement('script');
+        gt.async = true;
+        gt.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-56KHCLQT';
+        document.head.appendChild(gt);
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+      }
+    </script>
+    <!-- End Google tag -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Zleeper | All-in-One Channel Manager & Front Office</title>
