@@ -150,6 +150,13 @@ export const CALC = {
   includedList: ['Channel manager 300+ channel', 'PMS & kalender front desk', 'Halaman reservasi langsung', 'Kotak masuk pesan tamu', 'Zleepi, asisten AI', 'Pengguna tanpa batas'],
 };
 
+export const VIDEO = {
+  // Title for screen readers; the video itself is the YouTube upload "Double Booking Pas Galungan? Tenang, Ada Zleepi".
+  title: 'Video Zleeper: double booking pas Galungan? Tenang, ada Zleepi',
+  youtubeId: 'wdc0unORjcI',
+  unmute: 'Nyalakan suara',
+};
+
 export const DEMO = {
   badge: 'Simulasi, tanpa daftar',
   title: 'Coba sendiri: satu kalender, semua channel ikut',
