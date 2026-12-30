@@ -4,6 +4,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { useSiteCopy } from '../i18n';
 import { fill } from '../home/copy';
 import { Koala } from '../home/ui';
+import { cookieCopy } from '../consent/CookieBanner';
+import { openCookieSettings } from '../consent/consent';
 
 interface FooterProps {
   setActiveNav: (nav: string) => void;
@@ -30,7 +32,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenWhatIsArticle,
   onOpenWhyUseArticle,
 }) => {
-  const { t } = useLanguage();
+  const { t, currentLang } = useLanguage();
   const go = (fn?: () => void) => (e: React.MouseEvent) => {
     e.preventDefault();
     if (fn) fn();
@@ -126,6 +128,9 @@ export const Footer: React.FC<FooterProps> = ({
                   <span className="material-symbols-outlined text-[15px]">shield</span>
                 </button>
               )}
+              <button onClick={openCookieSettings} className={`${link} text-left`}>
+                {cookieCopy(currentLang).settings}
+              </button>
             </nav>
 
             <p className={`${heading} mt-8`}>{t.footer.contact}</p>
@@ -157,6 +162,9 @@ export const Footer: React.FC<FooterProps> = ({
               {F.privacy}
             </button>
           )}
+          <button onClick={openCookieSettings} className="text-white/60 hover:text-zmoon font-semibold underline underline-offset-4 transition-colors">
+            {cookieCopy(currentLang).settings}
+          </button>
         </div>
       </div>
     </footer>

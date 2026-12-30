@@ -1,5 +1,7 @@
 // Meta Pixel & Conversions API (CAPI) Tracking Utility
 // Supports standard Meta Pixel browser tracking and Server-side Conversions API (CAPI) deduplicated events
+// Both run only after the visitor accepts advertising cookies (src/consent).
+import { hasAdConsent, isGuestPage, onConsentChange } from '../consent/consent';
 
 declare global {
   interface Window {
@@ -61,7 +63,7 @@ export const initMetaPixel = (customPixelId?: string) => {
   const config = getMetaConfig();
   const pixelId = customPixelId || config.pixelId;
 
-  if (!config.enabled || !pixelId) return;
+  if (!config.enabled || !pixelId || !hasAdConsent() || isGuestPage()) return;
 
   if (pixelInitialized && window.fbq) {
     return;
@@ -94,10 +96,25 @@ export const initMetaPixel = (customPixelId?: string) => {
   }
 };
 
+/**
+ * Loads the Pixel now if the visitor has accepted advertising cookies, or as soon as they do.
+ * onLoad runs once after it loads (e.g. a page's own ViewContent event).
+ */
+export const startMetaPixelWithConsent = (onLoad?: () => void) => {
+  const start = () => {
+    if (pixelInitialized) return;
+    initMetaPixel();
+    if (pixelInitialized) onLoad?.();
+  };
+  start();
+  return onConsentChange((consent) => consent === 'granted' && start());
+};
+
 // Fire Meta Pixel Event (Browser Client) + CAPI (Server-Side)
 export const trackMetaEvent = async (payload: MetaEventPayload) => {
   const config = getMetaConfig();
-  if (!config.enabled) return;
+  // No consent to advertising cookies: send Meta nothing, from the browser or the server.
+  if (!config.enabled || !hasAdConsent()) return;
 
   const eventId = payload.eventId || `evt_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   const eventSourceUrl = payload.eventSourceUrl || window.location.href;
