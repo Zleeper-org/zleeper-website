@@ -9,9 +9,15 @@
         gt.async = true;
         gt.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-56KHCLQT';
         document.head.appendChild(gt);
+        // Google Ads (AW-18661562239): conversions such as Sign-up on /sign-up/success.
+        var ga = document.createElement('script');
+        ga.async = true;
+        ga.src = 'https://www.googletagmanager.com/gtag/js?id=AW-18661562239';
+        document.head.appendChild(ga);
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
+        gtag('config', 'AW-18661562239');
       }
     </script>
     <!-- End Google tag -->
