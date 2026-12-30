@@ -627,6 +627,7 @@ const Footer: React.FC = () => (
         <a href="/" className="hover:text-ink">{FOOTER.home}</a>
         <a href="/blog/hotel-channel-manager-vs-pms/" className="hover:text-ink">{FOOTER.blog}</a>
         <a href="/privacy-policy" className="hover:text-ink">{FOOTER.privacy}</a>
+        <a href="/terms-of-service" className="hover:text-ink">{FOOTER.terms}</a>
         <button onClick={openCookieSettings} className="hover:text-ink">{cookieCopy('id').settings}</button>
         <a href="mailto:support@zleeperglobal.com" className="hover:text-ink">support@zleeperglobal.com</a>
       </nav>

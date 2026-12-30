@@ -187,7 +187,11 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackToHome }) =>
               or stays at a Customer&apos;s property.
             </p>
             <p>
-              Your use of the Platform is also governed by our terms of service or your agreement with us. If there is a
+              Your use of the Platform is also governed by our{' '}
+              <a href="/terms-of-service" className="text-[#0058bc] font-bold hover:underline">
+                Terms of Service
+              </a>{' '}
+              or your agreement with us. If there is a
               conflict about how we process Guest data on a Customer&apos;s behalf, the agreement with that Customer
               (including any data processing terms) takes priority over this policy.
             </p>
@@ -720,7 +724,11 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackToHome }) =>
             <p>
               This policy explains how we handle personal information. It does not create contractual rights or
               obligations beyond those required by law. Our liability to Customers for the Platform, including in
-              relation to data, is set out in our terms of service or our agreement with the Customer.
+              relation to data, is set out in our{' '}
+              <a href="/terms-of-service" className="text-[#0058bc] font-bold hover:underline">
+                Terms of Service
+              </a>{' '}
+              or our agreement with the Customer.
             </p>
             <p>
               To the extent permitted by applicable law, Zleeper is not responsible for loss or damage caused by: the

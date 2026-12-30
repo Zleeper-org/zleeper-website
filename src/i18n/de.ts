@@ -284,6 +284,7 @@ export const site: SiteCopy = {
     modules: ['Channel Manager', 'Rezeption (PMS)', 'Geschäftsanalysen', 'Buchungsmaschine'],
     blogHub: 'Blog & Ratgeber ({n} Ratgeber)',
     privacy: 'Datenschutzerklärung',
+    terms: "Nutzungsbedingungen",
     articles: [
       '★ Anmeldung bei den Top-5-OTAs (Südostasien & Australien)',
       'Channel Manager vs. PMS',
@@ -339,6 +340,7 @@ export const site: SiteCopy = {
     match: 'Stimmt',
     mismatch: 'Stimmt nicht',
     create: 'Kostenloses Konto erstellen',
+    agree: "Mit der Erstellung Ihres Kontos stimmen Sie unseren {terms} zu und bestätigen, dass Sie unsere {privacy} gelesen haben.",
     creating: 'Ihr Konto wird erstellt...',
     footer: 'Kostenlos starten · Ihr Passwort wird verschlüsselt',
     doneTag: 'Konto erstellt 🎉',

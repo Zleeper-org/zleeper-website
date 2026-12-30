@@ -75,6 +75,7 @@ export const site: SiteCopy = {
     modules: ['Channel Manager', 'Front Office (PMS)', 'Analitik Bisnis', 'Booking Engine'],
     blogHub: 'Blog & Wawasan ({n} Panduan)',
     privacy: 'Kebijakan Privasi',
+    terms: "Syarat Layanan",
     articles: [
       '★ Daftar ke 5 OTA Teratas (Asia Tenggara & Australia)',
       'Channel Manager vs PMS',
@@ -130,6 +131,7 @@ export const site: SiteCopy = {
     match: 'Cocok',
     mismatch: 'Belum cocok',
     create: 'Buat akun gratis saya',
+    agree: "Dengan membuat akun, Anda menyetujui {terms} kami dan menyatakan telah membaca {privacy} kami.",
     creating: 'Membuat akun Anda...',
     footer: 'Gratis untuk mulai · Kata sandi Anda dienkripsi',
     doneTag: 'Akun berhasil dibuat 🎉',
