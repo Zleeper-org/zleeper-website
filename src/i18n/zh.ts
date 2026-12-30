@@ -284,6 +284,7 @@ export const site: SiteCopy = {
     modules: ['渠道管理', '前台系统（PMS）', '经营分析', '预订引擎'],
     blogHub: '博客与洞察（{n} 篇指南）',
     privacy: '隐私政策',
+    terms: "服务条款",
     articles: [
       '★ 5 大 OTA 注册指南（东南亚和澳大利亚）',
       '渠道管理器 vs PMS',
@@ -339,6 +340,7 @@ export const site: SiteCopy = {
     match: '一致',
     mismatch: '不一致',
     create: '创建我的免费账户',
+    agree: "创建账户即表示您同意我们的{terms}，并确认已阅读我们的{privacy}。",
     creating: '正在创建账户...',
     footer: '免费开始 · 您的密码已加密',
     doneTag: '账户已创建 🎉',

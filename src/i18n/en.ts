@@ -74,6 +74,7 @@ export const site = {
     modules: ['Channel Manager', 'Front Office (PMS)', 'Business Analytics', 'Booking Engine'],
     blogHub: 'Blog & Insights Hub ({n} Guides)',
     privacy: 'Privacy Policy',
+    terms: "Terms of Service",
     articles: [
       '★ Sign Up for Top 5 OTAs (SEA & AU)',
       'Channel Manager vs PMS',
@@ -129,6 +130,7 @@ export const site = {
     match: 'Match',
     mismatch: 'Mismatch',
     create: 'Create my free account',
+    agree: "By creating your account, you agree to our {terms} and confirm you have read our {privacy}.",
     creating: 'Creating your account...',
     footer: 'Free to start · Your password is encrypted',
     doneTag: 'Account created 🎉',

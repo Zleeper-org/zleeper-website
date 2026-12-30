@@ -284,6 +284,7 @@ export const site: SiteCopy = {
     modules: ['Channel manager', 'Réception (PMS)', 'Analyse d’activité', 'Moteur de réservation'],
     blogHub: 'Blog et guides ({n} guides)',
     privacy: 'Politique de confidentialité',
+    terms: "Conditions d'utilisation",
     articles: [
       '★ S’inscrire sur les 5 grandes OTA (Asie du Sud-Est et Australie)',
       'Channel manager ou PMS',
@@ -339,6 +340,7 @@ export const site: SiteCopy = {
     match: 'Identiques',
     mismatch: 'Différents',
     create: 'Créer mon compte gratuit',
+    agree: "En créant votre compte, vous acceptez nos {terms} et confirmez avoir lu notre {privacy}.",
     creating: 'Création de votre compte...',
     footer: 'Gratuit pour commencer · Votre mot de passe est chiffré',
     doneTag: 'Compte créé 🎉',

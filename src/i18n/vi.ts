@@ -284,6 +284,7 @@ export const site: SiteCopy = {
     modules: ['Channel Manager', 'Lễ tân (PMS)', 'Phân tích kinh doanh', 'Booking Engine'],
     blogHub: 'Blog & Kiến thức ({n} bài)',
     privacy: 'Chính sách bảo mật',
+    terms: "Điều khoản dịch vụ",
     articles: [
       '★ Đăng ký 5 OTA hàng đầu (Đông Nam Á & Úc)',
       'Channel Manager và PMS',
@@ -339,6 +340,7 @@ export const site: SiteCopy = {
     match: 'Khớp',
     mismatch: 'Không khớp',
     create: 'Tạo tài khoản miễn phí',
+    agree: "Khi tạo tài khoản, bạn đồng ý với {terms} và xác nhận đã đọc {privacy} của chúng tôi.",
     creating: 'Đang tạo tài khoản...',
     footer: 'Miễn phí để bắt đầu · Mật khẩu của bạn được mã hóa',
     doneTag: 'Đã tạo tài khoản 🎉',

@@ -11,6 +11,7 @@ interface FooterProps {
   setActiveNav: (nav: string) => void;
   onOpenTrialModal: () => void;
   onOpenPrivacy?: () => void;
+  onOpenTerms?: () => void;
   onOpenBlog?: () => void;
   onOpenTop5OtasArticle?: () => void;
   onOpenPmsVsCmArticle?: () => void;
@@ -24,6 +25,7 @@ export const Footer: React.FC<FooterProps> = ({
   setActiveNav,
   onOpenTrialModal,
   onOpenPrivacy,
+  onOpenTerms,
   onOpenBlog,
   onOpenTop5OtasArticle,
   onOpenPmsVsCmArticle,
@@ -128,6 +130,11 @@ export const Footer: React.FC<FooterProps> = ({
                   <span className="material-symbols-outlined text-[15px]">shield</span>
                 </button>
               )}
+              {onOpenTerms && (
+                <button onClick={onOpenTerms} className={`${link} text-left`}>
+                  {F.terms}
+                </button>
+              )}
               <button onClick={openCookieSettings} className={`${link} text-left`}>
                 {cookieCopy(currentLang).settings}
               </button>
@@ -155,16 +162,24 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
 
-        <div className="mt-14 pt-6 border-t-2 border-dashed border-white/15 flex flex-col sm:flex-row justify-between items-center gap-4 text-[12.5px]">
+        {/* Left-aligned: the chat button floats bottom right. */}
+        <div className="mt-14 pt-6 border-t-2 border-dashed border-white/15 flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-x-8 gap-y-3 text-[12.5px]">
           <p className="text-white/50 font-semibold">{t.footer.rights}</p>
-          {onOpenPrivacy && (
-            <button onClick={onOpenPrivacy} className="text-white/60 hover:text-zmoon font-semibold underline underline-offset-4 transition-colors">
-              {F.privacy}
+          <nav className="flex flex-wrap gap-x-6 gap-y-2">
+            {onOpenPrivacy && (
+              <button onClick={onOpenPrivacy} className="text-white/60 hover:text-zmoon font-semibold underline underline-offset-4 transition-colors">
+                {F.privacy}
+              </button>
+            )}
+            {onOpenTerms && (
+              <button onClick={onOpenTerms} className="text-white/60 hover:text-zmoon font-semibold underline underline-offset-4 transition-colors">
+                {F.terms}
+              </button>
+            )}
+            <button onClick={openCookieSettings} className="text-white/60 hover:text-zmoon font-semibold underline underline-offset-4 transition-colors">
+              {cookieCopy(currentLang).settings}
             </button>
-          )}
-          <button onClick={openCookieSettings} className="text-white/60 hover:text-zmoon font-semibold underline underline-offset-4 transition-colors">
-            {cookieCopy(currentLang).settings}
-          </button>
+          </nav>
         </div>
       </div>
     </footer>

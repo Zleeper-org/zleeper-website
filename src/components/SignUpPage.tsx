@@ -57,6 +57,7 @@ async function post(url: string, body: unknown) {
 export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }) => {
   const { currentLang: language } = useLanguage();
   const L = useSiteCopy().join;
+  const F = useSiteCopy().footer;
   const lang = language === 'id' ? 'id' : 'en';
 
   // On /sign-up/success, show the success screen for the account just created in this tab.
@@ -574,6 +575,21 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
                     />
                   </label>
                   <PrimaryButton label={L.create} busyLabel={L.creating} icon="person_add" />
+                  <p className="text-[12.5px] font-semibold text-ink/60 text-center leading-relaxed">
+                    {L.agree.split(/(\{terms\}|\{privacy\})/).map((part, i) =>
+                      part === '{terms}' ? (
+                        <a key={i} href="/terms-of-service" target="_blank" rel="noopener" className="text-zblue font-extrabold hover:underline">
+                          {F.terms}
+                        </a>
+                      ) : part === '{privacy}' ? (
+                        <a key={i} href="/privacy-policy" target="_blank" rel="noopener" className="text-zblue font-extrabold hover:underline">
+                          {F.privacy}
+                        </a>
+                      ) : (
+                        <React.Fragment key={i}>{part}</React.Fragment>
+                      ),
+                    )}
+                  </p>
                 </>
               )}
 

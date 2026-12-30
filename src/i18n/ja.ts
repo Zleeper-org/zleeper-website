@@ -284,6 +284,7 @@ export const site: SiteCopy = {
     modules: ['サイトコントローラー', 'フロント業務（PMS）', 'ビジネス分析', '予約エンジン'],
     blogHub: 'ブログ・お役立ち情報（ガイド {n} 本）',
     privacy: 'プライバシーポリシー',
+    terms: "利用規約",
     articles: [
       '★ 主要OTA 5社への登録（東南アジア・オーストラリア）',
       'サイトコントローラーと PMS の違い',
@@ -339,6 +340,7 @@ export const site: SiteCopy = {
     match: '一致',
     mismatch: '不一致',
     create: '無料アカウントを作成',
+    agree: "アカウントを作成すると、当社の{terms}に同意し、{privacy}を読んだことを確認したものとみなされます。",
     creating: 'アカウントを作成しています...',
     footer: '無料で始める · パスワードは暗号化されます',
     doneTag: 'アカウントを作成しました 🎉',
