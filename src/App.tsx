@@ -17,6 +17,7 @@ import { Modals } from './components/Modals';
 import { SignUpPage } from './components/SignUpPage';
 import { PageTranslate } from './i18n/PageTranslate';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
+import { TermsOfService } from './components/TermsOfService';
 import { BlogArticle } from './components/BlogArticle';
 import { BlogWhatIsArticle } from './components/BlogWhatIsArticle';
 import { BlogHowItWorksArticle } from './components/BlogHowItWorksArticle';
@@ -45,12 +46,15 @@ export function App() {
     );
   };
 
-  const getInitialView = (): 'home' | 'signup' | 'privacy' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is' => {
+  const getInitialView = (): 'home' | 'signup' | 'privacy' | 'terms' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is' => {
     const path = window.location.pathname.toLowerCase();
     const params = new URLSearchParams(window.location.search);
 
     if (isSignUpUrl()) {
       return 'signup';
+    }
+    if (path === '/terms-of-service' || path.startsWith('/terms')) {
+      return 'terms';
     }
     if (path === '/privacy-policy' || path.startsWith('/privacy')) {
       return 'privacy';
@@ -79,7 +83,7 @@ export function App() {
     return 'home';
   };
 
-  const [currentView, setCurrentView] = useState<'home' | 'signup' | 'privacy' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is'>(() => getInitialView());
+  const [currentView, setCurrentView] = useState<'home' | 'signup' | 'privacy' | 'terms' | 'blog-hub' | 'blog-top-5-otas' | 'blog-pms-vs-cm' | 'blog-benefits' | 'blog-how-it-works' | 'blog-why-use' | 'blog-what-is'>(() => getInitialView());
 
   const [activeNav, setActiveNav] = useState(() => {
     const p = window.location.pathname.toLowerCase();
@@ -122,7 +126,10 @@ export function App() {
     // Listen for browser navigation (back / forward buttons)
     const handlePopState = () => {
       const p = window.location.pathname.toLowerCase();
-      if (p === '/privacy-policy' || p.startsWith('/privacy')) {
+      if (p === '/terms-of-service' || p.startsWith('/terms')) {
+        setCurrentView('terms');
+        setActiveNav('terms');
+      } else if (p === '/privacy-policy' || p.startsWith('/privacy')) {
         setCurrentView('privacy');
         setActiveNav('privacy');
       } else if (p === '/connectivities' || p === '/connectivities/' || p === '/connectivity' || p === '/channels' || p === '/ota-channels') {
@@ -312,6 +319,15 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenTerms = () => {
+    if (window.location.pathname !== '/terms-of-service') {
+      window.history.pushState({}, '', '/terms-of-service');
+    }
+    setCurrentView('terms');
+    setActiveNav('terms');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleOpenSignUp = (channelName?: string) => {
     if (channelName && typeof channelName === 'string') {
       setConnectingChannel(channelName);
@@ -373,6 +389,10 @@ export function App() {
               initialChannel={connectingChannel}
               initialPropertyType={signUpType}
             />
+          ) : currentView === 'terms' ? (
+            <PageTranslate page="terms">
+              <TermsOfService onBackToHome={() => handleNavChange('home')} onOpenPrivacy={handleOpenPrivacy} />
+            </PageTranslate>
           ) : currentView === 'privacy' ? (
             <PageTranslate page="privacy">
             <PrivacyPolicy onBackToHome={() => handleNavChange('home')} />
@@ -500,6 +520,7 @@ export function App() {
           setActiveNav={handleNavChange}
           onOpenTrialModal={handleOpenSignUp}
           onOpenPrivacy={handleOpenPrivacy}
+          onOpenTerms={handleOpenTerms}
           onOpenBlog={handleOpenBlog}
           onOpenTop5OtasArticle={handleOpenTop5OtasArticle}
           onOpenPmsVsCmArticle={handleOpenPmsVsCmArticle}

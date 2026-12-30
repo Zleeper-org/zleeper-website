@@ -592,5 +592,6 @@ export const FOOTER = {
   line: 'Zleeper · Channel manager & PMS hotel',
   home: 'Beranda',
   privacy: 'Kebijakan Privasi',
+  terms: 'Syarat Layanan',
   blog: 'Channel manager vs PMS',
 };

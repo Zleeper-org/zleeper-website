@@ -284,6 +284,7 @@ export const site: SiteCopy = {
     modules: ['Channel manager', 'Recepción (PMS)', 'Análisis del negocio', 'Motor de reservas'],
     blogHub: 'Blog y guías ({n} guías)',
     privacy: 'Política de privacidad',
+    terms: "Términos del servicio",
     articles: [
       '★ Regístrese en las 5 OTA principales (SE Asiático y Australia)',
       'Channel manager vs PMS',
@@ -339,6 +340,7 @@ export const site: SiteCopy = {
     match: 'Coinciden',
     mismatch: 'No coinciden',
     create: 'Crear mi cuenta gratis',
+    agree: "Al crear su cuenta, acepta nuestros {terms} y confirma que ha leído nuestra {privacy}.",
     creating: 'Creando su cuenta...',
     footer: 'Gratis para empezar · Su contraseña está cifrada',
     doneTag: 'Cuenta creada 🎉',

@@ -429,7 +429,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
       modules: 'Modules',
       company: 'Company',
       contact: 'Contact Us',
-      rights: '© 2026 Zleeper Technologies. All rights reserved.',
+      rights: '© 2026 Zleeper Global (ABN 61 643 159 884). All rights reserved.',
     },
     demoRequest: {
       badge: 'Personalized Guided Tour',
@@ -736,7 +736,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
       modules: 'Modul',
       company: 'Perusahaan',
       contact: 'Hubungi Kami',
-      rights: '© 2026 Zleeper Technologies. Hak cipta dilindungi undang-undang.',
+      rights: '© 2026 Zleeper Global (ABN 61 643 159 884). Hak cipta dilindungi undang-undang.',
     },
     demoRequest: {
       badge: 'Tur Demo Santai ☕',
@@ -1023,7 +1023,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
       modules: 'Tính Năng',
       company: 'Về Chúng Tôi',
       contact: 'Liên Hệ Hợp Tác',
-      rights: '© 2026 Zleeper Technologies. Bảo lưu mọi quyền.',
+      rights: '© 2026 Zleeper Global (ABN 61 643 159 884). Bảo lưu mọi quyền.',
     },
     demoRequest: {
       badge: 'Trải Nghiệm Demo Nhanh ☕',
@@ -1218,7 +1218,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
       modules: 'Módulos',
       company: 'Empresa',
       contact: 'Contacto',
-      rights: '© 2026 Zleeper Technologies. Todos los derechos reservados.',
+      rights: '© 2026 Zleeper Global (ABN 61 643 159 884). Todos los derechos reservados.',
     },
     demoRequest: {
       badge: 'Recorrido Guiado Personalizado',
@@ -1404,7 +1404,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
       modules: 'Modules',
       company: 'Société',
       contact: 'Contact',
-      rights: '© 2026 Zleeper Technologies. Tous droits réservés.',
+      rights: '© 2026 Zleeper Global (ABN 61 643 159 884). Tous droits réservés.',
     },
     demoRequest: {
       badge: 'Visite Guidée Personnalisée',
@@ -1610,7 +1610,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
       modules: 'Module',
       company: 'Unternehmen',
       contact: 'Kontakt',
-      rights: '© 2026 Zleeper Technologies. Alle Rechte vorbehalten.',
+      rights: '© 2026 Zleeper Global (ABN 61 643 159 884). Alle Rechte vorbehalten.',
     },
     demoRequest: {
       badge: 'Personalisierte Führung',
@@ -1796,7 +1796,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
       modules: '機能モジュール',
       company: '運営会社',
       contact: 'お問い合わせ',
-      rights: '© 2026 Zleeper Technologies. 無断転載を禁じます。',
+      rights: '© 2026 Zleeper Global (ABN 61 643 159 884). 無断転載を禁じます。',
     },
     demoRequest: {
       badge: '個別ガイドツアー',
@@ -2074,7 +2074,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
       modules: '功能模块',
       company: '关于我们',
       contact: '联系合作',
-      rights: '© 2026 Zleeper Technologies. 保留所有权利。',
+      rights: '© 2026 Zleeper Global (ABN 61 643 159 884). 保留所有权利。',
     },
     demoRequest: {
       badge: '轻松看演示 ☕',
