@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { trackRegistrationEvent } from '../utils/metaPixel';
+import { GOOGLE_ADS_SIGN_UP, sendGoogleAdsConversion } from '../utils/googleAds';
 import { FUNNEL_EVENTS, readSource, track } from '../switch/track';
 import { Koala } from '../home/ui';
 import { useSiteCopy } from '../i18n';
@@ -95,6 +96,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
     if (!saved || saved.tracked) return;
     writeSuccess({ ...saved, tracked: true });
     trackRegistrationEvent({ propertyName: '', email: success.email, planName: 'Free account' }).catch(() => {});
+    sendGoogleAdsConversion(GOOGLE_ADS_SIGN_UP);
     // For Google Ads / GTM: which landing page (if any) the account came from.
     const src = readSource();
     track(FUNNEL_EVENTS.signUp, { method: 'email', ...(src ? { lp_source: src.page, ...src } : { lp_source: 'site' }) });
