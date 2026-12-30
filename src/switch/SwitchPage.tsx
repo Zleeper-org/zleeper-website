@@ -6,6 +6,7 @@ import { Calculator } from './Calculator';
 import { Demo } from './Demo';
 import { PropertyArt } from './PropertyArt';
 import { Shots } from './Shots';
+import { Video } from './Video';
 import { ZleepiHelper } from './Zleepi';
 import {
   BALI, CALC, COMPARE, PAINS, SUPPORT, CTA, DEMO, FAQ, FINAL, FOOTER, HERO, NAV, OTAS, SHOTS, STEPS, TERMS,
@@ -217,7 +218,10 @@ const Hero: React.FC = () => (
           {SUPPORT.line}
         </p>
       </div>
-      <Included />
+      <div className="flex flex-col gap-6">
+        <Video />
+        <Included />
+      </div>
     </div>
   </section>
 );

@@ -18,6 +18,7 @@ where noted, sent to the Meta Pixel as a browser custom event. Names live in
 | Zleepi opened | `lp_zleepi_opened` | Zleepi helper | `ZleepiOpened` |
 | Zleepi question asked | `lp_zleepi_question` (`question`, `n`) | Zleepi helper | no |
 | FAQ opened | `lp_faq_opened` (`question`) | FAQ items | no |
+| Video sound turned on | `lp_video_unmuted` (`video`) | "Nyalakan suara" on the hero video (once per page view) | `VideoUnmuted` (custom) |
 | Account registered | `sign_up` (`lp_source`, UTM / gclid) | `/sign-up/success` | existing `CompleteRegistration` |
 | Property set up | `property_setup` | **CRS, not wired yet** | |
 | Trial started (card added) | `trial_started` | **CRS / API, not wired yet** | |

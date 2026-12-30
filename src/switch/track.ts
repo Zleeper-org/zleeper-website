@@ -31,6 +31,7 @@ export const FUNNEL_EVENTS = {
   zleepiOpened: 'lp_zleepi_opened',
   zleepiQuestion: 'lp_zleepi_question',
   faqOpened: 'lp_faq_opened',
+  videoUnmuted: 'lp_video_unmuted',
   // Fired on /sign-up/success (website).
   signUp: 'sign_up',
   // Fired by the CRS / API (to wire there).
@@ -47,6 +48,7 @@ const META_NAMES: Record<string, string> = {
   lp_zleepi_opened: 'ZleepiOpened',
   lp_migration_help: 'MigrationHelp',
   lp_ask_team: 'AskTeam',
+  lp_video_unmuted: 'VideoUnmuted',
 };
 
 const once = new Set<string>();
