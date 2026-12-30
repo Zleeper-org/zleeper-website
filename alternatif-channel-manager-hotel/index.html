@@ -1,15 +1,27 @@
 <!doctype html>
 <html lang="id" class="scroll-smooth">
   <head>
-    <!-- Google tag (GTM-56KHCLQT) -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-56KHCLQT"></script>
-    <!-- Google Ads (AW-18661562239) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18661562239"></script>
+    <!-- Google tag (GTM-56KHCLQT) and Google Ads (AW-18661562239) -->
     <script>
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
+      window.gtag = function(){dataLayer.push(arguments);};
+      // Consent first (Google consent mode): until the visitor accepts advertising cookies in
+      // the banner (src/consent), Google stores nothing on the device. The choice is the
+      // zleeper_consent cookie, shared with crs.zleeperglobal.com.
+      var adConsent = /(?:^|;\s*)zleeper_consent=granted/.test(document.cookie) ? 'granted' : 'denied';
+      gtag('consent', 'default', { ad_storage: adConsent, ad_user_data: adConsent, ad_personalization: adConsent, analytics_storage: adConsent });
+      gtag('set', 'ads_data_redaction', true);
       gtag('js', new Date());
+      // Google Ads (AW-18661562239): conversions such as Sign-up on /sign-up/success.
       gtag('config', 'AW-18661562239');
+      var gt = document.createElement('script');
+      gt.async = true;
+      gt.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-56KHCLQT';
+      document.head.appendChild(gt);
+      var ga = document.createElement('script');
+      ga.async = true;
+      ga.src = 'https://www.googletagmanager.com/gtag/js?id=AW-18661562239';
+      document.head.appendChild(ga);
     </script>
     <!-- End Google tag -->
     <meta charset="UTF-8" />
@@ -43,25 +55,10 @@
 
     <!--LP_JSONLD-->
 
-    <!-- Meta Pixel Code -->
-    <script>
-      !function(f,b,e,v,n,t,s)
-      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-      n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)}(window, document,'script',
-      'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '2044827603064083');
-      fbq('track', 'PageView');
-      fbq('track', 'ViewContent', { content_name: 'Alternatif channel manager hotel' });
-    </script>
-    <!-- End Meta Pixel Code -->
+    <!-- The Meta Pixel loads from the app, only after the visitor accepts advertising cookies (src/consent). -->
     <script>window.dataLayer = window.dataLayer || [];</script>
   </head>
   <body class="bg-[#f6fafd] font-sans text-[#0a1f44] antialiased">
-    <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2044827603064083&ev=PageView&noscript=1" /></noscript>
     <div id="root"></div>
     <script type="module" src="/src/switch/main.tsx"></script>
   </body>
