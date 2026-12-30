@@ -25,7 +25,8 @@ import { BlogPmsVsChannelManagerArticle } from './components/BlogPmsVsChannelMan
 import { BlogTop5OtasArticle } from './components/BlogTop5OtasArticle';
 import { BlogHub } from './components/BlogHub';
 import { BlogPreviewSection } from './components/BlogPreviewSection';
-import { initMetaPixel } from './utils/metaPixel';
+import { startMetaPixelWithConsent } from './utils/metaPixel';
+import { CookieBanner } from './consent/CookieBanner';
 
 export function App() {
   const isSignUpUrl = () => {
@@ -94,8 +95,8 @@ export function App() {
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
 
   useEffect(() => {
-    // Initialize Meta Ads Pixel on app mount
-    initMetaPixel();
+    // Meta Pixel: only once the visitor accepts advertising cookies (src/consent).
+    const stopPixel = startMetaPixelWithConsent();
 
     // Handle direct landing on /connectivities or #connectivities
     const initialPath = window.location.pathname.toLowerCase();
@@ -160,7 +161,10 @@ export function App() {
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      stopPixel();
+    };
   }, []);
 
   const [bookingCheckIn, setBookingCheckIn] = useState('2026-08-24');
@@ -521,6 +525,7 @@ export function App() {
             />
           </>
       </div>
+      <CookieBanner />
     </LanguageProvider>
   );
 }

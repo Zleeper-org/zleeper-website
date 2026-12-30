@@ -13,6 +13,9 @@ import {
 } from './copy';
 import { FUNNEL_EVENTS, SIGNUP_URL, startSignup, track } from './track';
 import { Badge, Icon, Section } from './ui';
+import { CookieBanner, cookieCopy } from '../consent/CookieBanner';
+import { openCookieSettings } from '../consent/consent';
+import { startMetaPixelWithConsent } from '../utils/metaPixel';
 
 const CRS_LOGIN = 'https://crs.zleeperglobal.com/login';
 
@@ -624,6 +627,7 @@ const Footer: React.FC = () => (
         <a href="/" className="hover:text-ink">{FOOTER.home}</a>
         <a href="/blog/hotel-channel-manager-vs-pms/" className="hover:text-ink">{FOOTER.blog}</a>
         <a href="/privacy-policy" className="hover:text-ink">{FOOTER.privacy}</a>
+        <button onClick={openCookieSettings} className="hover:text-ink">{cookieCopy('id').settings}</button>
         <a href="mailto:support@zleeperglobal.com" className="hover:text-ink">support@zleeperglobal.com</a>
       </nav>
     </div>
@@ -654,6 +658,15 @@ const MobileBar: React.FC<{ onZleepi: () => void }> = ({ onZleepi }) => (
 
 export const SwitchPage: React.FC = () => {
   const [zleepi, setZleepi] = useState(false);
+
+  // Meta Pixel only after the visitor accepts advertising cookies (src/consent).
+  useEffect(
+    () =>
+      startMetaPixelWithConsent(() =>
+        window.fbq?.('track', 'ViewContent', { content_name: 'Alternatif channel manager hotel' }),
+      ),
+    [],
+  );
 
   // Hash links from ads or other pages (e.g. #harga) land on the right section.
   useEffect(() => {
@@ -697,6 +710,7 @@ export const SwitchPage: React.FC = () => {
         </button>
       )}
       <ZleepiHelper open={zleepi} onClose={() => setZleepi(false)} />
+      <CookieBanner lang="id" />
     </div>
   );
 };
