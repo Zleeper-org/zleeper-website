@@ -7,7 +7,7 @@ import { Koala } from '../home/ui';
 import { useSiteCopy } from '../i18n';
 import { fill } from '../home/copy';
 import { PhoneField } from './PhoneField';
-import { COUNTRY_BY_ISO, guessCountry, normalizePhone } from '../data/countries';
+import { COUNTRY_BY_ISO, DEFAULT_PHONE_COUNTRY, normalizePhone } from '../data/countries';
 
 interface SignUpPageProps {
   onBack: () => void;
@@ -65,12 +65,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
   const [step, setStep] = useState<Step>(success ? 'done' : 'details');
   const [firstName, setFirstName] = useState(success?.firstName || '');
   const [lastName, setLastName] = useState('');
-  const [country, setCountry] = useState(() => guessCountry(language));
-  const [countryPicked, setCountryPicked] = useState(false);
-  // Until the visitor picks a country, follow the site language.
-  useEffect(() => {
-    if (!countryPicked) setCountry(guessCountry(language));
-  }, [language, countryPicked]);
+  // Most hotels signing up are in Indonesia: the phone starts at +62, and the visitor can pick another country.
+  const [country, setCountry] = useState(DEFAULT_PHONE_COUNTRY);
   const [phone, setPhone] = useState('');
   const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [email, setEmail] = useState(success?.email || '');
@@ -440,7 +436,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
                     <label htmlFor="signup-phone" className="text-[12px] font-extrabold text-ink uppercase tracking-wider">{L.phone}</label>
                     <PhoneField
                       country={country}
-                      onCountry={(iso) => { setCountry(iso); setCountryPicked(true); }}
+                      onCountry={setCountry}
                       value={phone}
                       onChange={(v) => { setPhone(v); setPhoneInvalid(false); }}
                       placeholder={L.phPhone}

@@ -223,26 +223,8 @@ export const COUNTRIES: Country[] = RAW.split('\n').map((line) => {
 
 export const COUNTRY_BY_ISO: Record<string, Country> = Object.fromEntries(COUNTRIES.map((c) => [c.iso, c]));
 
-const LANG_COUNTRY: Record<string, string> = {
-  id: 'ID', vi: 'VN', ja: 'JP', 'zh-CN': 'CN', zh: 'CN', de: 'DE', fr: 'FR', es: 'ES', th: 'TH', ko: 'KR',
-};
-
-/**
- * Best first guess for the phone country: the site language when it points to one
- * country (Bahasa Indonesia → ID), then the browser region (en-AU → AU), then Indonesia.
- */
-export function guessCountry(siteLang: string): string {
-  if (LANG_COUNTRY[siteLang]) return LANG_COUNTRY[siteLang];
-  try {
-    for (const loc of navigator.languages || [navigator.language]) {
-      const region = loc.split('-')[1]?.toUpperCase();
-      if (region && region.length === 2 && COUNTRY_BY_ISO[region]) return region;
-    }
-  } catch {
-    /* no navigator (SSR) */
-  }
-  return 'ID';
-}
+/** The phone country the sign-up form starts with (+62). */
+export const DEFAULT_PHONE_COUNTRY = 'ID';
 
 /**
  * National number → digits only, without a leading trunk 0 (0812… → 812…).
