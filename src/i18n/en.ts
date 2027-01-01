@@ -33,8 +33,6 @@ export const site = {
       { title: "Smart pricing on Autopilot", desc: "Rates that follow demand, always inside the limits you set" },
       { title: "Free setup help, unlimited users", desc: "We set it up with you. Your whole team, no contract" },
     ],
-    cmTitle: "Add the channel manager",
-    cmSub: "Sell on Booking.com, Agoda, Airbnb, Traveloka and 300+ more, all from your Zleeper calendar. Priced by your number of rooms, with the first 14 days free.",
     cmHeader: "The channel manager adds:",
     cmFeatures: [
       { title: "Every channel, one calendar", desc: "Booking.com, Agoda, Airbnb, Traveloka and 300+ more, synced both ways" },

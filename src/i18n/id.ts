@@ -34,8 +34,6 @@ export const site: SiteCopy = {
       { title: "Smart pricing dengan Autopilot", desc: "Harga mengikuti permintaan, selalu dalam batas yang Anda tentukan" },
       { title: "Bantuan setup gratis, user tanpa batas", desc: "Kami bantu setup bersama Anda. Seluruh tim Anda, tanpa kontrak" },
     ],
-    cmTitle: "Tambahkan channel manager",
-    cmSub: "Berjualan di Booking.com, Agoda, Airbnb, Traveloka dan 300+ lainnya, semua dari kalender Zleeper Anda. Harga sesuai jumlah kamar, dengan 14 hari pertama gratis.",
     cmHeader: "Channel manager menambahkan:",
     cmFeatures: [
       { title: "Semua channel, satu kalender", desc: "Booking.com, Agoda, Airbnb, Traveloka dan 300+ lainnya, sinkron dua arah" },
