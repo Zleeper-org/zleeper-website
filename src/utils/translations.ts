@@ -340,7 +340,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
         },
         {
           question: 'Do you charge commission on bookings?',
-          answer: 'Never. We believe in transparent SaaS pricing. You pay your monthly subscription per room/unit, and keep 100% of your booking revenue.',
+          answer: 'Never. Zleeper CRS is free, and the channel manager is a simple monthly price per room or unit. You keep 100% of your reservation revenue.',
         },
       ],
     },
@@ -647,7 +647,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
         },
         {
           question: 'Apakah Zleeper mengambil komisi dari setiap hasil booking?',
-          answer: 'TIDAK SAMA SEKALI! Kami percaya pada harga SaaS yang jujur & transparan. Kamu hanya bayar biaya langganan flat bulanan per kamar, dan 100% pendapatan booking murni jadi milikmu.',
+          answer: 'Tidak sama sekali. Zleeper CRS gratis, dan channel manager hanya biaya bulanan per kamar atau unit. 100% pendapatan reservasi tetap milik Anda.',
         },
       ],
     },
@@ -954,7 +954,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
         },
         {
           question: 'Zleeper có thu phế hay hoa hồng trên từng đơn đặt phòng của tôi không?',
-          answer: 'TUYỆT ĐỐI KHÔNG! Chúng tôi áp dụng mô hình SaaS minh bạch, trung thực. Bạn chỉ thanh toán một khoản phí thuê bao cố định hàng tháng theo số phòng, và 100% doanh thu đặt phòng thuộc về bạn.',
+          answer: 'Không bao giờ. Zleeper CRS miễn phí, còn channel manager chỉ là một khoản phí hàng tháng theo số phòng hoặc căn. 100% doanh thu đặt phòng thuộc về bạn.',
         },
       ],
     },
@@ -2005,7 +2005,7 @@ export const TRANSLATIONS: Record<SupportedLanguage | string, Translations> = {
         },
         {
           question: 'Zleeper 会从每笔订单中抽取佣金吗？',
-          answer: '绝对不会！我们坚信 SaaS 定价应公平透明。您只需按房间数支付固定的月度订阅费，100% 的预订收入均归您个人所有。',
+          answer: '绝对不会。Zleeper CRS 免费使用，渠道管理器按房间或单元数按月计费。100% 的预订收入都归您所有。',
         },
       ],
     },
