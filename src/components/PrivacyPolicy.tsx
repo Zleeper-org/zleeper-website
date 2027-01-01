@@ -10,7 +10,7 @@ interface PrivacyPolicyProps {
 // does (see the CRS and API repos): change it whenever a new kind of data, a new
 // category of provider or a new tracking tool is added, and update both dates.
 const EFFECTIVE_DATE = 'December 31, 2026';
-const LAST_UPDATED = 'December 31, 2026';
+const LAST_UPDATED = 'January 2, 2027';
 const PRIVACY_EMAIL = 'privacy@zleeperglobal.com';
 const SUPPORT_EMAIL = 'support@zleeperglobal.com';
 // The business that runs Zleeper, bills Customers and owns the Stripe account.
@@ -438,8 +438,9 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackToHome }) =>
               </li>
               <li>
                 <strong>Advertising and measurement partners</strong> (Google and Meta) through the tools described in
-                section 7, to measure and improve our own ads. When you sign up or request a demo, we may send Meta your
-                contact details in scrambled (hashed) form to match the sign-up to our ad. We never send them Guest data.
+                section 7, to measure and improve our own ads. When you sign up, request a demo or start a paid
+                subscription, and you have accepted advertising cookies, we may send Meta your contact details in
+                scrambled (hashed) form to match it to our ad. We never send them Guest data.
               </li>
               <li>
                 <strong>Other Users of the same account</strong>, according to the roles and permissions the Customer
