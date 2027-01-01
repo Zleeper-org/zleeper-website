@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { LanguageProvider } from './context/LanguageContext';
 import { Header } from './components/Header';
 import { HeroSync } from './home/HeroSync';
@@ -547,6 +548,9 @@ export function App() {
           </>
       </div>
       <CookieBanner />
+      {/* Vercel Web Analytics: page views, no cookies (so no consent needed). Not on hotels'
+          reservation pages, which don't load App. */}
+      <Analytics />
     </LanguageProvider>
   );
 }
