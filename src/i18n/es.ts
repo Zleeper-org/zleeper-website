@@ -243,8 +243,6 @@ export const site: SiteCopy = {
       { title: "Precios inteligentes con Autopilot", desc: "Tarifas que siguen la demanda, siempre dentro de los límites que fijes" },
       { title: "Ayuda gratis con la configuración, usuarios ilimitados", desc: "Lo configuramos contigo. Todo tu equipo, sin contrato" },
     ],
-    cmTitle: "Añade el channel manager",
-    cmSub: "Vende en Booking.com, Agoda, Airbnb, Traveloka y más de 300 canales, todo desde tu calendario de Zleeper. Precio según tu número de habitaciones, con los primeros 14 días gratis.",
     cmHeader: "El channel manager añade:",
     cmFeatures: [
       { title: "Todos los canales, un calendario", desc: "Booking.com, Agoda, Airbnb, Traveloka y más de 300, sincronizados en ambos sentidos" },

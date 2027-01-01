@@ -243,8 +243,6 @@ export const site: SiteCopy = {
       { title: "Autopilot 智能定价", desc: "价格随需求变化，始终在您设定的范围内" },
       { title: "免费协助设置，用户数不限", desc: "我们和您一起完成设置。整个团队都能用，无需合同" },
     ],
-    cmTitle: "加上渠道管理器",
-    cmSub: "在 Booking.com、Agoda、Airbnb、Traveloka 等 300 多个渠道销售，全部通过您的 Zleeper 日历管理。按房间数计费，前 14 天免费。",
     cmHeader: "渠道管理器额外提供：",
     cmFeatures: [
       { title: "所有渠道，一个日历", desc: "Booking.com、Agoda、Airbnb、Traveloka 等 300 多个渠道，双向同步" },
