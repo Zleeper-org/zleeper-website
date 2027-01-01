@@ -243,8 +243,6 @@ export const site: SiteCopy = {
       { title: "Smart Pricing mit Autopilot", desc: "Preise, die der Nachfrage folgen, immer innerhalb Ihrer Grenzen" },
       { title: "Kostenlose Einrichtungshilfe, unbegrenzte Nutzer", desc: "Wir richten es mit Ihnen ein. Ihr ganzes Team, ohne Vertragsbindung" },
     ],
-    cmTitle: "Channel Manager dazunehmen",
-    cmSub: "Verkaufen Sie auf Booking.com, Agoda, Airbnb, Traveloka und 300+ weiteren Kanälen, alles aus Ihrem Zleeper-Kalender. Preis nach Zimmeranzahl, die ersten 14 Tage kostenlos.",
     cmHeader: "Der Channel Manager bringt:",
     cmFeatures: [
       { title: "Alle Kanäle, ein Kalender", desc: "Booking.com, Agoda, Airbnb, Traveloka und 300+ weitere, in beide Richtungen synchron" },

@@ -243,8 +243,6 @@ export const site: SiteCopy = {
       { title: "Autopilot のスマートプライシング", desc: "需要に合わせた料金を、あなたが決めた範囲内で" },
       { title: "無料の設定サポート、ユーザー数無制限", desc: "設定は一緒に行います。チーム全員で使えて、契約の縛りなし" },
     ],
-    cmTitle: "チャネルマネージャーを追加",
-    cmSub: "Booking.com、Agoda、Airbnb、Traveloka など300以上のチャネルで、Zleeper のカレンダーからまとめて販売。客室数に応じた料金で、最初の14日間は無料です。",
     cmHeader: "チャネルマネージャーで追加される機能：",
     cmFeatures: [
       { title: "すべてのチャネルを1つのカレンダーで", desc: "Booking.com、Agoda、Airbnb、Traveloka など300以上と双方向に同期" },

@@ -243,8 +243,6 @@ export const site: SiteCopy = {
       { title: "Định giá thông minh với Autopilot", desc: "Giá theo nhu cầu, luôn trong giới hạn bạn đặt" },
       { title: "Hỗ trợ cài đặt miễn phí, không giới hạn người dùng", desc: "Chúng tôi cài đặt cùng bạn. Cả đội của bạn, không hợp đồng" },
     ],
-    cmTitle: "Thêm channel manager",
-    cmSub: "Bán trên Booking.com, Agoda, Airbnb, Traveloka và hơn 300 kênh khác, tất cả từ lịch Zleeper của bạn. Giá theo số phòng, 14 ngày đầu miễn phí.",
     cmHeader: "Channel manager bổ sung:",
     cmFeatures: [
       { title: "Mọi kênh, một lịch", desc: "Booking.com, Agoda, Airbnb, Traveloka và hơn 300 kênh khác, đồng bộ hai chiều" },
