@@ -504,7 +504,20 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackToHome }) =>
                       Google and Meta may combine this with other information they hold, under their own privacy
                       policies.
                     </td>
-                    <td className="p-3">Website; the Google tag also on the Platform</td>
+                    <td className="p-3">
+                      Website; on the Platform, the Google tag, and the Meta Pixel on the page shown after subscribing
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="p-3 font-semibold text-slate-800">Usage statistics (no cookies)</td>
+                    <td className="p-3">
+                      Counts page visits so we can see which pages are used most. It sets no cookies, stores nothing on
+                      your device and does not identify you: we only see totals, such as visits per page, country and
+                      device type.
+                    </td>
+                    <td className="p-3">
+                      Website (Vercel Web Analytics) and Platform (Cloudflare Web Analytics)
+                    </td>
                   </tr>
                 </tbody>
               </table>
