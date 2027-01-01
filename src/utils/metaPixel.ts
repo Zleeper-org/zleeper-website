@@ -116,6 +116,11 @@ export const trackMetaEvent = async (payload: MetaEventPayload) => {
   // No consent to advertising cookies: send Meta nothing, from the browser or the server.
   if (!config.enabled || !hasAdConsent()) return;
 
+  // A page can fire an event before App has loaded the Pixel: React runs a child's effects
+  // (e.g. the sign-up success page) before its parent's. Load it now so the event isn't lost;
+  // fbq queues it until the script arrives.
+  if (!window.fbq) initMetaPixel();
+
   const eventId = payload.eventId || `evt_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   const eventSourceUrl = payload.eventSourceUrl || window.location.href;
 
