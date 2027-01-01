@@ -213,7 +213,7 @@ export const trackDemoLeadEvent = async (details: {
   return leadResult;
 };
 
-// Convenience helper for Free Trial / Registration Submissions
+// CompleteRegistration: a new free account (sign-up success page)
 export const trackRegistrationEvent = async (details: {
   propertyName: string;
   email: string;
@@ -232,12 +232,12 @@ export const trackRegistrationEvent = async (details: {
       fullName: details.propertyName,
       location: details.location,
     },
+    // A free Zleeper account (the CRS is free). No value: money comes later, with the
+    // subscription (StartTrial / Subscribe, sent by the CRS and the API).
     customData: {
-      content_name: 'Free Trial Registration',
-      status: 'submitted',
-      plan_name: details.planName || '14-Day Free Trial',
-      value: details.planName?.includes('Vacation') ? 7 : 5,
-      currency: 'USD',
+      content_name: 'Free account sign-up',
+      status: 'completed',
+      plan_name: details.planName || 'Free account',
     },
   });
 };
