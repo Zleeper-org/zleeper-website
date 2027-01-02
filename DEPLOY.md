@@ -40,7 +40,7 @@ Deploy it the same way as the CRS: one container on the CRS host, reverse-proxie
 | POST | `/api/stripe/webhook` (also `/api/stripe`) | Stripe webhook; verifies signature with raw body |
 | POST | `/api/meta-capi` | Meta Conversions API: only the site's own events (Lead, DemoFormSubmitted, CompleteRegistration, PageView, ViewContent, Contact) |
 | POST | `/api/consent-stats/event` | Cookie banner statistics: anonymous counts, off unless `CONSENT_STATS=on` (see `docs/consent-stats.md`) |
-| GET | `/api/consent-stats` | Cookie banner report; needs `Authorization: Bearer <CONSENT_STATS_ADMIN_TOKEN>` |
+| GET | `/api/consent-stats` | Cookie banner report (JSON, or CSV with `format=csv`); needs `Authorization: Bearer <CONSENT_STATS_ADMIN_TOKEN>` |
 
 - **Hotels' reservation pages:** `/reservation/<slug>` is a hotel's own page, published from the CRS (Booking engine). Guests see live rooms and prices and send a reservation, paid at the property or by bank transfer. The page calls the Zleeper API **from the browser** (public endpoints under `/booking-engine/public/`, contract in the API repo's `docs/booking-engine-api.md`), so it needs `VITE_ZLEEPER_API_URL` at build time (section 4). It loads on its own: no marketing scripts, no Meta pixel, no language switcher.
 - **Commands:** `npm ci`, `npm run build`, `npm start` (needs `NODE_ENV=production`).
@@ -83,7 +83,7 @@ Put these in `.env` next to `docker-compose.yaml` on the server. `.env.example` 
 | `CONSENT_STATS`, `VITE_CONSENT_STATS` | no | `on` turns on the cookie banner statistics (the `VITE_` one at build time). Read `docs/consent-stats.md` first. |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | with the statistics | Upstash Redis REST, where the counts are kept |
 | `CONSENT_STATS_ADMIN_TOKEN` | with the statistics | 32+ random characters for the report endpoint |
-| `CONSENT_STATS_CAMPAIGNS`, `CONSENT_STATS_CONTENTS` | no | Allowlisted `utm_campaign` / `utm_content` labels, comma-separated |
+| `CONSENT_STATS_TIMEZONE`, `CONSENT_STATS_HOSTS`, `CONSENT_STATS_MAX_NEW_PER_DAY`, `CONSENT_STATS_KEEP_DAYS` | no | Report time zone, counted hosts, daily cap on new label combinations, retention (see `docs/consent-stats.md`) |
 | `META_TEST_EVENT_CODE` | no | Only while testing in Meta Events Manager |
 
 `PORT` (3000) and `NODE_ENV` (production) are set in the image.

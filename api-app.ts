@@ -6,17 +6,26 @@ import { welcomeEmail } from "./signup-emails.js";
 import { COUNTRY_BY_ISO, normalizePhone } from "./src/data/countries.js";
 import Stripe from "stripe";
 import {
+  DEFAULT_LIMITS,
+  DEFAULT_TIMEZONE,
+  FILTERS,
   GROUP_BY,
   type GroupBy,
+  type ReportFilter,
+  type StatsLimits,
   type StatsStore,
   buildReport,
   datesBetween,
   fieldFor,
+  hourBucket,
+  hoursBetween,
   isDate,
+  isTimezone,
   memoryStore,
-  parseAllowlist,
+  overflowFieldFor,
   parseEvent,
   redisStore,
+  reportCsv,
   statDate,
 } from "./consent-stats.js";
 
@@ -197,10 +206,37 @@ const getStatsStore = (): StatsStore | null => {
 /** Counting runs only when CONSENT_STATS=on (see docs/consent-stats.md before turning it on). */
 const consentStatsOn = () => process.env.CONSENT_STATS === "on";
 
-const statsAllowlists = () => ({
-  campaigns: parseAllowlist(process.env.CONSENT_STATS_CAMPAIGNS),
-  contents: parseAllowlist(process.env.CONSENT_STATS_CONTENTS),
-});
+/** Cap on new label combinations per day, and how long counters are kept (env, with safe bounds). */
+const statsLimits = (): StatsLimits => {
+  const n = (v: string | undefined, def: number, min: number, max: number) => {
+    const x = Number(v);
+    return Number.isFinite(x) && x >= min && x <= max ? Math.floor(x) : def;
+  };
+  return {
+    maxNewPerDay: n(process.env.CONSENT_STATS_MAX_NEW_PER_DAY, DEFAULT_LIMITS.maxNewPerDay, 100, 1_000_000),
+    keepSeconds: n(process.env.CONSENT_STATS_KEEP_DAYS, 400, 1, 800) * 86400,
+  };
+};
+
+/** The report's default time zone: CONSENT_STATS_TIMEZONE, else WITA. A report can ask for another with ?tz=. */
+const statsTimezone = () => (isTimezone(process.env.CONSENT_STATS_TIMEZONE) ? process.env.CONSENT_STATS_TIMEZONE! : DEFAULT_TIMEZONE);
+
+/**
+ * Only events from the live site are counted, so preview deployments and local tests don't mix
+ * in. CONSENT_STATS_HOSTS (comma-separated) overrides; outside production every host counts.
+ */
+const countedHost = (origin: unknown) => {
+  const hosts = (process.env.CONSENT_STATS_HOSTS || (isProduction ? "zleeperglobal.com,www.zleeperglobal.com" : ""))
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  if (!hosts.length) return true;
+  try {
+    return hosts.includes(new URL(String(origin)).host.toLowerCase());
+  } catch {
+    return false;
+  }
+};
 
 // At most this many events per minute per server instance: a flood can inflate the counts a
 // little but can't run up the Redis bill. No per-visitor limit, as that would need their IP.
@@ -274,22 +310,22 @@ export function createApiApp() {
   // Cookie banner statistics: one anonymous count per event. Logs nothing about the request.
   app.post("/api/consent-stats/event", async (req, res) => {
     const store = consentStatsOn() ? getStatsStore() : null;
-    if (!store || !statsBudgetLeft()) {
+    if (!store || !statsBudgetLeft() || !countedHost(req.headers.origin)) {
       res.status(204).end();
       return;
     }
     // Crawlers and test browsers would inflate the counts. The user agent is only checked here, never kept.
-    if (/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|facebookexternalhit|preview/i.test(String(req.headers["user-agent"] || ""))) {
+    if (/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|facebookexternalhit|preview|phantom|selenium|playwright|puppeteer/i.test(String(req.headers["user-agent"] || ""))) {
       res.status(204).end();
       return;
     }
-    const dims = parseEvent(req.body, statsAllowlists());
+    const dims = parseEvent(req.body);
     if (!dims) {
       res.status(400).json({ error: "invalid" });
       return;
     }
     try {
-      await store.incr(statDate(), fieldFor(dims));
+      await store.incr(hourBucket(), fieldFor(dims), overflowFieldFor(dims), statsLimits());
     } catch (err: any) {
       console.error("[Consent stats] count failed:", err?.message || "unknown");
     }
@@ -297,8 +333,10 @@ export function createApiApp() {
   });
 
   // Cookie banner report, for the team: Authorization: Bearer <CONSENT_STATS_ADMIN_TOKEN>.
-  // ?from=YYYY-MM-DD&to=YYYY-MM-DD (WITA days, default the last 30), &groupBy=source,campaign,
-  // content,page,date (default source), &source= &page= &campaign= to filter (comma-separated).
+  // ?from=YYYY-MM-DD&to=YYYY-MM-DD (local days in tz, default the last 30), &tz=Asia/Jakarta,
+  // &groupBy=date,source,medium,campaign,adset,ad,placement,page,consent_at_load (default source),
+  // filters &source= &medium= &campaign= &adset= &ad= &placement= &page= &consent_at_load=
+  // (comma-separated, combined), &format=csv for a CSV file.
   app.get("/api/consent-stats", async (req, res) => {
     const secret = process.env.CONSENT_STATS_ADMIN_TOKEN || "";
     if (secret.length < 32) {
@@ -319,41 +357,50 @@ export function createApiApp() {
       return;
     }
 
-    const to = req.query.to === undefined ? statDate() : req.query.to;
-    const from = req.query.from === undefined ? statDate(new Date(now - 29 * 864e5)) : req.query.from;
+    const tz = req.query.tz === undefined ? statsTimezone() : req.query.tz;
+    if (!isTimezone(tz)) {
+      res.status(400).json({ error: "invalid_timezone", hint: "an IANA time zone, e.g. Asia/Makassar" });
+      return;
+    }
+    const to = req.query.to === undefined ? statDate(new Date(now), tz) : req.query.to;
+    const from = req.query.from === undefined ? statDate(new Date(now - 29 * 864e5), tz) : req.query.from;
     if (!isDate(from) || !isDate(to) || from > to) {
       res.status(400).json({ error: "invalid_dates", hint: "from and to as YYYY-MM-DD, from <= to" });
       return;
     }
-    const dates = datesBetween(from, to);
-    if (dates.length > 400) {
+    if (datesBetween(from, to).length > 400) {
       res.status(400).json({ error: "range_too_long", hint: "at most 400 days" });
       return;
     }
     const groupBy = (req.query.groupBy === undefined ? ["source"] : listParam(req.query.groupBy)) as GroupBy[];
-    if (groupBy.some((g) => !GROUP_BY.includes(g))) {
-      res.status(400).json({ error: "invalid_group", hint: `groupBy is any of ${GROUP_BY.join(", ")}` });
+    if (groupBy.some((g) => !GROUP_BY.includes(g)) || new Set(groupBy).size !== groupBy.length) {
+      res.status(400).json({ error: "invalid_group", hint: `groupBy is any of ${GROUP_BY.join(", ")}, each once` });
       return;
     }
+    const filter: ReportFilter = Object.fromEntries(FILTERS.map((k) => [k, listParam(req.query[k])]));
+    const csv = req.query.format === "csv";
     const store = getStatsStore();
     if (!store) {
       res.status(503).json({ error: "no_storage" });
       return;
     }
     try {
-      const days = await store.read(dates);
-      const report = buildReport(days, groupBy, {
-        source: listParam(req.query.source),
-        page: listParam(req.query.page),
-        campaign: listParam(req.query.campaign),
-      });
+      const hours = await store.read(hoursBetween(from, to, tz));
+      const report = buildReport(hours, groupBy, filter, tz);
+      if (csv) {
+        res.setHeader("Content-Type", "text/csv; charset=utf-8");
+        res.setHeader("Content-Disposition", `attachment; filename="consent-stats_${from}_${to}.csv"`);
+        res.send(reportCsv(report, groupBy));
+        return;
+      }
       res.json({
         from,
         to,
-        timezone: "Asia/Makassar",
+        timezone: tz,
         collecting: consentStatsOn(),
         storage: store.kind,
         groupBy,
+        filter: Object.fromEntries(Object.entries(filter).filter(([, v]) => v?.length)),
         ...report,
       });
     } catch (err: any) {

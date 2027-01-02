@@ -1,10 +1,12 @@
 // Anonymous cookie banner statistics: how many visitors accept, reject or ignore the banner,
-// per traffic source. Server side and the privacy review: consent-stats.ts, docs/consent-stats.md.
+// per traffic source, medium, campaign, ad set, ad, placement and landing page.
+// Server side and the privacy review: consent-stats.ts, docs/consent-stats.md.
 //
 // Stores nothing on the device (no cookie, no local or session storage) and sends no id:
 // each event is a count. Click ids are only checked for presence; their values never leave
 // the browser. Runs only in builds with VITE_CONSENT_STATS=on.
 import { isGuestPage, readConsent } from './consent';
+import { readAdParams } from '../tracking/adParams';
 
 type StatEvent = 'page_load' | 'banner_shown' | 'accepted' | 'rejected';
 type Origin = 'new' | 'settings';
@@ -17,7 +19,8 @@ let landing: Record<string, unknown> | null = null;
 const getLanding = () => {
   if (landing) return landing;
   const params = new URLSearchParams(window.location.search);
-  const utm = (k: string) => (params.get(k) || '').slice(0, 100) || undefined;
+  // The six ad parameters, checked and cleaned (src/tracking/adParams.ts); missing ones are left out.
+  const ad = readAdParams(params);
   let ref: string | undefined;
   try {
     ref = document.referrer ? new URL(document.referrer).hostname : undefined;
@@ -27,10 +30,12 @@ const getLanding = () => {
   landing = {
     path: window.location.pathname,
     consentAtLoad: readConsent() || 'none',
-    utm_source: utm('utm_source'),
-    utm_medium: utm('utm_medium'),
-    utm_campaign: utm('utm_campaign'),
-    utm_content: utm('utm_content'),
+    utm_source: ad.utm_source,
+    utm_medium: ad.utm_medium,
+    utm_campaign: ad.utm_campaign,
+    utm_content: ad.utm_content,
+    utm_term: ad.utm_term,
+    placement: ad.ad_placement,
     ref,
     fbclid: params.has('fbclid'),
     gclid: params.has('gclid') || params.has('gbraid') || params.has('wbraid'),
@@ -38,11 +43,23 @@ const getLanding = () => {
   return landing;
 };
 
+/**
+ * Not counted: automated browsers (navigator.webdriver: Playwright, Selenium …) and the team's
+ * own test visits, marked by adding ?zl_test=1 to the URL (only that page load; nothing is saved).
+ */
+const isTestVisit = () => {
+  try {
+    return navigator.webdriver === true || new URLSearchParams(window.location.search).has('zl_test');
+  } catch {
+    return false;
+  }
+};
+
 // Each event at most once per page load, however often React renders or runs effects.
 const sent = new Set<string>();
 
 const send = (event: StatEvent, origin: Origin = 'new') => {
-  if (!enabled() || isGuestPage()) return;
+  if (!enabled() || isGuestPage() || isTestVisit()) return;
   const once = `${event}:${origin}`;
   if (sent.has(once)) return;
   sent.add(once);

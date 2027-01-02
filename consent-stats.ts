@@ -1,10 +1,12 @@
-// Anonymous, cookieless counts of how visitors answer the cookie banner, per day, traffic
-// source, campaign, ad and landing page. See docs/consent-stats.md.
+// Anonymous, cookieless counts of how visitors answer the cookie banner, per hour, traffic
+// source, medium, campaign, ad set, ad, placement and landing page. See docs/consent-stats.md.
 //
-// What is kept: whole-number counters under allowlisted labels, nothing else. No IP address,
-// user agent, click id, URL, referrer, or any id that could tell two visits or two people
-// apart. The browser sends a few raw hints (UTM values, the referrer's host name, whether a
-// click id was present); they are turned into labels here and then dropped.
+// What is kept: whole-number counters under checked labels, nothing else. No IP address, user
+// agent, click id, URL, referrer, or any id that could tell two visits or two people apart.
+// The browser sends a few hints (cleaned ad parameters, the referrer's host name, whether a
+// click id was present); they are turned into labels here and the rest is dropped.
+
+import { cleanId, cleanTag } from "./src/tracking/adParams.js";
 
 // ───────── Labels ─────────
 
@@ -15,29 +17,60 @@ export type StatEvent = (typeof EVENTS)[number];
 export const ORIGINS = ["new", "settings"] as const;
 export type Origin = (typeof ORIGINS)[number];
 
-/** The saved choice when the page loaded: "none" means the visitor gets a new banner. */
+/** The saved choice when the page loaded: "granted" / "denied" are returning visitors, "none" gets a new banner. */
 export const CONSENT_AT_LOAD = ["granted", "denied", "none"] as const;
 export type ConsentAtLoad = (typeof CONSENT_AT_LOAD)[number];
 
 export const SOURCES = [
   "facebook",
   "instagram",
-  "meta_unidentified", // a Meta click we can't place on Facebook or Instagram (Messenger, Audience Network, Threads, or no hint)
+  "messenger",
+  "audience_network",
+  "meta_unknown", // a Meta click we can't place (fbclid with no other hint, Threads, utm_source=meta)
   "google_ads",
-  "organic", // search engines, other websites, and tagged non-paid links (utm_medium=social, email …)
+  "other_paid", // another source tagged with a paid medium (cpc, paid_social …)
+  "organic_search",
+  "organic_social",
+  "referral", // another website, or a tagged non-paid link such as an e-mail
   "direct", // no referrer and no campaign tags
   "internal", // a full page load from another zleeperglobal.com page
-  "unknown", // campaign tags we don't recognise
+  "unknown", // a utm_source we don't recognise, with no medium
 ] as const;
 export type Source = (typeof SOURCES)[number];
+
+/** Meta's {{site_source_name}} values and common spellings, by source label. */
+const META_SOURCE: Record<string, Source> = {
+  fb: "facebook",
+  facebook: "facebook",
+  "facebook.com": "facebook",
+  "m.facebook.com": "facebook",
+  "l.facebook.com": "facebook",
+  ig: "instagram",
+  instagram: "instagram",
+  "instagram.com": "instagram",
+  "l.instagram.com": "instagram",
+  msg: "messenger",
+  messenger: "messenger",
+  an: "audience_network",
+  audience_network: "audience_network",
+  "audience-network": "audience_network",
+  th: "meta_unknown",
+  threads: "meta_unknown",
+  meta: "meta_unknown",
+  facebook_ads: "meta_unknown",
+  meta_ads: "meta_unknown",
+};
+const META_SOURCES = new Set<Source>(["facebook", "instagram", "messenger", "audience_network", "meta_unknown"]);
+export const isMetaSource = (s: Source) => META_SOURCES.has(s);
 
 /** Landing pages, by path. Anything else is "other"; hotels' reservation pages are never counted. */
 export const PAGES = ["home", "switch_id", "signup", "blog", "connectivities", "legal", "other"] as const;
 export type Page = (typeof PAGES)[number];
 
-/** Campaign and ad labels: an allowlisted value, "other" (tagged but not on the list) or "none" (not tagged). */
+/** Ad labels: "none" (not in the URL), "other" (in the URL but failed the checks), "overflow" (the day's cap on new combinations was reached). */
 export const NONE = "none";
 export const OTHER = "other";
+export const OVERFLOW = "overflow";
 
 // ───────── Classifying a visit ─────────
 
@@ -47,6 +80,8 @@ export interface RawHints {
   utm_medium?: unknown;
   utm_campaign?: unknown;
   utm_content?: unknown;
+  utm_term?: unknown;
+  placement?: unknown;
   /** The referrer's host name only, e.g. "l.facebook.com". */
   ref?: unknown;
   /** True when the landing URL had fbclid (the value itself is never sent). */
@@ -59,36 +94,45 @@ export interface RawHints {
 
 export interface Labels {
   source: Source;
+  medium: string;
+  /** utm_campaign: Meta campaign id. */
   campaign: string;
-  content: string;
+  /** utm_term: Meta ad set id. */
+  adset: string;
+  /** utm_content: Meta ad id. */
+  ad: string;
+  /** placement: Meta placement, e.g. facebook_reels. */
+  placement: string;
   page: Page;
 }
 
-/** Lower case, trimmed, at most 100 characters; "" for anything that isn't a string. */
-const tag = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase().slice(0, 100) : "");
-
-const FACEBOOK_SOURCES = new Set(["facebook", "fb", "facebook.com", "m.facebook.com", "l.facebook.com"]);
-const INSTAGRAM_SOURCES = new Set(["instagram", "ig", "instagram.com", "l.instagram.com"]);
-// Meta's {{site_source_name}} values other than fb and ig, and generic names.
-const OTHER_META_SOURCES = new Set(["meta", "msg", "messenger", "an", "audience_network", "th", "threads", "facebook_ads", "meta_ads"]);
-const GOOGLE_SOURCES = new Set(["google", "adwords", "googleads", "google_ads", "google-ads"]);
 const PAID_MEDIUMS = new Set([
   "cpc", "ppc", "cpm", "cpv", "paid", "paid_social", "paidsocial", "paid-social", "social_paid", "social-paid",
   "paid_search", "paidsearch", "paid-search", "sem", "display", "ads", "ad", "advertising",
 ]);
+const SEARCH_MEDIUMS = new Set(["organic", "organic_search", "seo"]);
+const SOCIAL_MEDIUMS = new Set(["social", "social_media", "social-media", "organic_social", "social_organic", "sm", "post"]);
+const GOOGLE_SOURCES = new Set(["google", "adwords", "googleads", "google_ads", "google-ads"]);
+const SEARCH_SOURCES = new Set(["google", "bing", "yahoo", "duckduckgo", "baidu", "yandex", "ecosia", "naver"]);
+const SOCIAL_SOURCES = new Set(["linkedin", "twitter", "x", "tiktok", "youtube", "whatsapp", "pinterest", "reddit", "telegram", "line"]);
+
 const OWN_HOSTS = /(^|\.)zleeperglobal\.com$|^localhost$|^127\.0\.0\.1$/;
 const FACEBOOK_HOSTS = /(^|\.)facebook\.com$|(^|\.)fb\.com$|(^|\.)fb\.me$/;
 const INSTAGRAM_HOSTS = /(^|\.)instagram\.com$/;
+const MESSENGER_HOSTS = /(^|\.)messenger\.com$/;
+const SEARCH_HOSTS = /(^|\.)(google|bing|yahoo|duckduckgo|baidu|yandex|ecosia|naver)\.[a-z.]+$|(^|\.)search\.brave\.com$/;
+const SOCIAL_HOSTS =
+  /(^|\.)(facebook|fb|instagram|messenger|threads|linkedin|lnkd|twitter|x|t|tiktok|youtube|youtu|whatsapp|wa|pinterest|reddit|telegram|line)\.(com|co|me|in|net|be|org)$/;
 
 /** A host name as sent by the browser, or "" if it doesn't look like one. */
 const host = (v: unknown) => {
-  const h = tag(v);
+  const h = typeof v === "string" ? v.trim().toLowerCase() : "";
   return /^[a-z0-9.-]{1,253}$/.test(h) ? h : "";
 };
 
 export function classifySource(h: RawHints): Source {
-  const src = tag(h.utm_source);
-  const medium = tag(h.utm_medium);
+  const src = cleanTag(h.utm_source) || "";
+  const medium = cleanTag(h.utm_medium) || "";
   const ref = host(h.ref);
   const paid = PAID_MEDIUMS.has(medium);
   const notPaid = medium !== "" && !paid; // explicitly tagged as something else, e.g. utm_medium=social
@@ -96,23 +140,26 @@ export function classifySource(h: RawHints): Source {
   // Google Ads: auto-tagging adds gclid (gbraid / wbraid on iOS); manual tags say google + a paid medium.
   if (h.gclid === true || (GOOGLE_SOURCES.has(src) && paid)) return "google_ads";
 
-  const metaTagged = FACEBOOK_SOURCES.has(src) || INSTAGRAM_SOURCES.has(src) || OTHER_META_SOURCES.has(src);
-  if (metaTagged || h.fbclid === true) {
-    // Tagged by us as a non-paid Meta link (e.g. a post with utm_medium=social): organic.
-    if (metaTagged && notPaid) return "organic";
-    if (FACEBOOK_SOURCES.has(src)) return "facebook";
-    if (INSTAGRAM_SOURCES.has(src)) return "instagram";
-    if (!src) {
-      // fbclid alone: the in-app browser sometimes leaves the referrer.
-      if (FACEBOOK_HOSTS.test(ref)) return "facebook";
-      if (INSTAGRAM_HOSTS.test(ref)) return "instagram";
-    }
-    return "meta_unidentified";
+  const meta = META_SOURCE[src];
+  if (meta) return notPaid ? "organic_social" : meta;
+  if (!src && h.fbclid === true) {
+    // fbclid alone: Meta uses one click id for every platform; the in-app browser sometimes leaves the referrer.
+    if (FACEBOOK_HOSTS.test(ref)) return "facebook";
+    if (INSTAGRAM_HOSTS.test(ref)) return "instagram";
+    if (MESSENGER_HOSTS.test(ref)) return "messenger";
+    return "meta_unknown";
   }
 
-  if (src) return notPaid ? "organic" : "unknown";
+  if (src) {
+    if (paid) return "other_paid";
+    if (SEARCH_SOURCES.has(src) && (medium === "" || SEARCH_MEDIUMS.has(medium))) return "organic_search";
+    if (SOCIAL_SOURCES.has(src) || SOCIAL_MEDIUMS.has(medium)) return "organic_social";
+    return notPaid ? "referral" : "unknown";
+  }
   if (ref && OWN_HOSTS.test(ref)) return "internal";
-  if (ref) return "organic";
+  if (ref && SEARCH_HOSTS.test(ref)) return "organic_search";
+  if (ref && SOCIAL_HOSTS.test(ref)) return "organic_social";
+  if (ref) return "referral";
   return "direct";
 }
 
@@ -131,35 +178,41 @@ export function classifyPage(v: unknown): Page {
 /** Hotels' reservation pages are their guests' pages: no Zleeper measurement there. */
 export const isGuestPath = (v: unknown) => typeof v === "string" && /^\/reservation(\/|$)/i.test(v);
 
-/** Allowlist entries: lower case letters, digits, "_", "-" and "." only, at most 64 characters. */
-const LABEL = /^[a-z0-9._-]{1,64}$/;
+/** Meta's campaign, ad set and ad ids: digits only (they are 15–20 digits today). */
+const META_ID = /^\d{5,25}$/;
+const RESERVED = new Set([NONE, OTHER, OVERFLOW]);
 
-/** Reads a comma-separated allowlist (env var) into a set of valid labels. */
-export const parseAllowlist = (v: string | undefined) =>
-  new Set(
-    (v || "")
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter((s) => LABEL.test(s) && s !== NONE && s !== OTHER),
-  );
-
-const allowlisted = (v: unknown, list: Set<string>) => {
-  const t = tag(v);
-  if (!t) return NONE;
-  return list.has(t) ? t : OTHER;
+/** A checked, lower-case label, or none / other. Reserved words count as "other" so they can't be faked. */
+const label = (v: unknown, clean: (v: unknown) => string | undefined, max: number) => {
+  if (v === undefined || v === null || v === "") return NONE;
+  const c = clean(v)?.toLowerCase();
+  if (!c || c.length > max || RESERVED.has(c)) return OTHER;
+  return c;
 };
 
-export interface Allowlists {
-  campaigns: Set<string>;
-  contents: Set<string>;
-}
+/**
+ * Campaign, ad set and ad: any valid value is kept, including new ones, with no list to keep up.
+ * From a Meta source they must be numeric ids; names typed in Ads Manager ({{campaign.name}}) are
+ * free text and count as "other".
+ */
+const adId = (v: unknown, source: Source) => {
+  const l = label(v, cleanId, 64);
+  if (l === NONE || l === OTHER) return l;
+  return isMetaSource(source) && !META_ID.test(l) ? OTHER : l;
+};
 
-export const classify = (h: RawHints, lists: Allowlists): Labels => ({
-  source: classifySource(h),
-  campaign: allowlisted(h.utm_campaign, lists.campaigns),
-  content: allowlisted(h.utm_content, lists.contents),
-  page: classifyPage(h.path),
-});
+export const classify = (h: RawHints): Labels => {
+  const source = classifySource(h);
+  return {
+    source,
+    medium: label(h.utm_medium, cleanTag, 64),
+    campaign: adId(h.utm_campaign, source),
+    adset: adId(h.utm_term, source),
+    ad: adId(h.utm_content, source),
+    placement: label(h.placement, cleanTag, 64),
+    page: classifyPage(h.path),
+  };
+};
 
 // ───────── Counter keys ─────────
 
@@ -169,28 +222,108 @@ export interface Dims extends Labels {
   consentAtLoad: ConsentAtLoad;
 }
 
-const FIELD_ORDER = ["event", "origin", "consentAtLoad", "source", "campaign", "content", "page"] as const;
+const FIELD_ORDER = ["event", "origin", "consentAtLoad", "source", "medium", "campaign", "adset", "ad", "placement", "page"] as const;
+const FREE_LABEL = /^[a-z0-9._-]{1,64}$/;
 
 export const fieldFor = (d: Dims) => FIELD_ORDER.map((k) => d[k]).join("|");
+
+/** The same event with its ad labels replaced by "overflow": used once the day's cap on new combinations is reached. */
+export const overflowFieldFor = (d: Dims) =>
+  fieldFor({ ...d, medium: OVERFLOW, campaign: OVERFLOW, adset: OVERFLOW, ad: OVERFLOW, placement: OVERFLOW });
 
 export const parseField = (f: string): Dims | null => {
   const parts = f.split("|");
   if (parts.length !== FIELD_ORDER.length) return null;
-  const [event, origin, consentAtLoad, source, campaign, content, page] = parts;
+  const [event, origin, consentAtLoad, source, medium, campaign, adset, ad, placement, page] = parts;
   if (
     !EVENTS.includes(event as StatEvent) ||
     !ORIGINS.includes(origin as Origin) ||
     !CONSENT_AT_LOAD.includes(consentAtLoad as ConsentAtLoad) ||
     !SOURCES.includes(source as Source) ||
-    !PAGES.includes(page as Page)
+    !PAGES.includes(page as Page) ||
+    ![medium, campaign, adset, ad, placement].every((v) => FREE_LABEL.test(v))
   )
     return null;
-  return { event, origin, consentAtLoad, source, campaign, content, page } as Dims;
+  return { event, origin, consentAtLoad, source, medium, campaign, adset, ad, placement, page } as Dims;
 };
 
-/** The day in Bali / Indonesia Central time (WITA), where the team works: "2027-01-02". */
-export const statDate = (d = new Date()) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Makassar", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+/** Checks an event body. Returns the dimensions to count, or null to ignore it. */
+export function parseEvent(body: any): Dims | null {
+  if (!body || typeof body !== "object") return null;
+  const event = body.event;
+  if (!EVENTS.includes(event)) return null;
+  if (isGuestPath(body.path)) return null;
+  const consentAtLoad: ConsentAtLoad = CONSENT_AT_LOAD.includes(body.consentAtLoad) ? body.consentAtLoad : "none";
+  // A page load has no banner origin; keep one value so page loads are counted under one key.
+  const origin: Origin = event !== "page_load" && body.origin === "settings" ? "settings" : "new";
+  return { event, origin, consentAtLoad, ...classify(body) };
+}
+
+// ───────── Time ─────────
+//
+// Counters are kept per UTC hour, so a report can be read in any time zone with whole-hour
+// offsets (WITA, WIB, AEDT …). Zones with half-hour offsets (e.g. Adelaide, India) are
+// attributed by the hour's start, so a day's edges can be off by up to 30 minutes.
+
+export const DEFAULT_TIMEZONE = "Asia/Makassar";
+
+/** "2027-01-02T05": the UTC hour of t. */
+export const hourBucket = (t = Date.now()) => new Date(Math.floor(t / 36e5) * 36e5).toISOString().slice(0, 13);
+
+export const isTimezone = (tz: unknown): tz is string => {
+  if (typeof tz !== "string" || !tz || tz.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const fmtCache = new Map<string, Intl.DateTimeFormat>();
+const parts = (t: number, tz: string) => {
+  let f = fmtCache.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+    });
+    fmtCache.set(tz, f);
+  }
+  return Object.fromEntries(f.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+};
+
+/** The local date ("2027-01-02") at instant t in tz. */
+export const localDate = (t: number, tz: string) => {
+  const p = parts(t, tz);
+  return `${p.year}-${p.month}-${p.day}`;
+};
+
+/** Today in tz, or the day `d` falls on. */
+export const statDate = (d = new Date(), tz = DEFAULT_TIMEZONE) => localDate(d.getTime(), tz);
+
+/** tz's offset from UTC at instant t, in ms. */
+const offsetAt = (t: number, tz: string) => {
+  const p = parts(t, tz);
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(t / 6e4) * 6e4;
+};
+
+/** The instant local midnight starts on `date` in tz. */
+export const localMidnight = (date: string, tz: string) => {
+  const guess = Date.parse(`${date}T00:00:00Z`);
+  const first = guess - offsetAt(guess, tz);
+  return guess - offsetAt(first, tz);
+};
+
+const nextDate = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
+
+/** Every UTC hour bucket that starts within the local dates from..to (both included) in tz. */
+export const hoursBetween = (from: string, to: string, tz: string) => {
+  const start = Math.ceil(localMidnight(from, tz) / 36e5) * 36e5;
+  const end = localMidnight(nextDate(to), tz);
+  const out: string[] = [];
+  for (let t = start; t < end; t += 36e5) out.push(hourBucket(t));
+  return out;
+};
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const isDate = (v: unknown): v is string =>
@@ -205,30 +338,45 @@ export const datesBetween = (from: string, to: string) => {
   return out;
 };
 
-/** Checks an event body. Returns the dimensions to count, or null to ignore it. */
-export function parseEvent(body: any, lists: Allowlists): Dims | null {
-  if (!body || typeof body !== "object") return null;
-  const event = body.event;
-  if (!EVENTS.includes(event)) return null;
-  if (isGuestPath(body.path)) return null;
-  const consentAtLoad: ConsentAtLoad = CONSENT_AT_LOAD.includes(body.consentAtLoad) ? body.consentAtLoad : "none";
-  // A page load has no banner origin; keep one value so page loads are counted under one key.
-  const origin: Origin = event !== "page_load" && body.origin === "settings" ? "settings" : "new";
-  return { event, origin, consentAtLoad, ...classify(body, lists) };
+// ───────── Storage ─────────
+
+export interface StatsLimits {
+  /** New label combinations allowed per UTC day; past it, events count under "overflow" ad labels. */
+  maxNewPerDay: number;
+  /** How long an hour's counters are kept, in seconds. */
+  keepSeconds: number;
 }
 
-// ───────── Storage ─────────
+export const DEFAULT_LIMITS: StatsLimits = { maxNewPerDay: 10_000, keepSeconds: 400 * 86400 };
 
 export interface StatsStore {
   kind: "redis" | "memory";
-  incr(date: string, field: string): Promise<void>;
-  /** Counters per date, for the dates given (missing dates are left out). */
-  read(dates: string[]): Promise<Record<string, Record<string, number>>>;
+  /** Adds 1 to `field` in the hour, or to `overflowField` if `field` is new and the day's cap is reached. Returns true when it overflowed. */
+  incr(hour: string, field: string, overflowField: string, limits: StatsLimits): Promise<boolean>;
+  /** Counters per hour, for the hours given (hours with nothing are left out). */
+  read(hours: string[]): Promise<Record<string, Record<string, number>>>;
 }
 
-/** Kept 400 days (about 13 months), then Redis drops the day on its own. */
-const KEEP_SECONDS = 400 * 86400;
-const keyFor = (date: string) => `consent-stats:${date}`;
+const keyFor = (hour: string) => `consent-stats:h:${hour}`;
+const newKeyFor = (hour: string) => `consent-stats:new:${hour.slice(0, 10)}`;
+
+// One atomic step: count the field if it already exists or the day still has room for new
+// combinations, otherwise count the overflow field. Keeps the stored labels bounded whatever is posted.
+const INCR_SCRIPT = `
+local field = ARGV[1]
+if redis.call('HEXISTS', KEYS[1], field) == 0 then
+  local n = tonumber(redis.call('GET', KEYS[2]) or '0')
+  if n >= tonumber(ARGV[3]) then
+    field = ARGV[2]
+  else
+    redis.call('INCR', KEYS[2])
+    redis.call('EXPIRE', KEYS[2], 172800)
+  end
+end
+redis.call('HINCRBY', KEYS[1], field, 1)
+redis.call('EXPIRE', KEYS[1], tonumber(ARGV[4]))
+if field == ARGV[2] and ARGV[1] ~= ARGV[2] then return 1 end
+return 0`;
 
 /** Upstash Redis over its REST API (Vercel's Upstash integration sets KV_REST_API_URL / _TOKEN). */
 export function redisStore(url: string, token: string, fetchFn: typeof fetch = fetch): StatsStore {
@@ -238,7 +386,7 @@ export function redisStore(url: string, token: string, fetchFn: typeof fetch = f
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(commands),
-      signal: AbortSignal.timeout(5_000),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) throw new Error(`redis ${r.status}`);
     const out = (await r.json()) as { result?: unknown; error?: string }[];
@@ -248,23 +396,26 @@ export function redisStore(url: string, token: string, fetchFn: typeof fetch = f
   };
   return {
     kind: "redis",
-    async incr(date, field) {
-      await pipeline([
-        ["HINCRBY", keyFor(date), field, 1],
-        ["EXPIRE", keyFor(date), KEEP_SECONDS],
+    async incr(hour, field, overflowField, limits) {
+      const [res] = await pipeline([
+        ["EVAL", INCR_SCRIPT, 2, keyFor(hour), newKeyFor(hour), field, overflowField, limits.maxNewPerDay, limits.keepSeconds],
       ]);
+      return Number(res) === 1;
     },
-    async read(dates) {
-      if (!dates.length) return {};
-      const results = await pipeline(dates.map((d) => ["HGETALL", keyFor(d)]));
+    async read(hours) {
       const out: Record<string, Record<string, number>> = {};
-      results.forEach((res, i) => {
-        // HGETALL answers [field, value, field, value, …] over REST.
-        if (!Array.isArray(res) || !res.length) return;
-        const day: Record<string, number> = {};
-        for (let j = 0; j + 1 < res.length; j += 2) day[String(res[j])] = Number(res[j + 1]) || 0;
-        out[dates[i]] = day;
-      });
+      // Up to 24 × 400 hours: read in batches so each request stays small.
+      for (let i = 0; i < hours.length; i += 480) {
+        const batch = hours.slice(i, i + 480);
+        const results = await pipeline(batch.map((h) => ["HGETALL", keyFor(h)]));
+        results.forEach((res, j) => {
+          // HGETALL answers [field, value, field, value, …] over REST.
+          if (!Array.isArray(res) || !res.length) return;
+          const counts: Record<string, number> = {};
+          for (let k = 0; k + 1 < res.length; k += 2) counts[String(res[k])] = Number(res[k + 1]) || 0;
+          out[batch[j]] = counts;
+        });
+      }
       return out;
     },
   };
@@ -272,19 +423,28 @@ export function redisStore(url: string, token: string, fetchFn: typeof fetch = f
 
 /** In this process only: for local development and tests. Lost on restart. */
 export function memoryStore(): StatsStore {
-  const days = new Map<string, Map<string, number>>();
+  const hours = new Map<string, Map<string, number>>();
+  const newPerDay = new Map<string, number>();
   return {
     kind: "memory",
-    async incr(date, field) {
-      const day = days.get(date) || new Map<string, number>();
-      day.set(field, (day.get(field) || 0) + 1);
-      days.set(date, day);
+    async incr(hour, field, overflowField, limits) {
+      const counts = hours.get(hour) || new Map<string, number>();
+      let f = field;
+      if (!counts.has(field)) {
+        const day = hour.slice(0, 10);
+        const n = newPerDay.get(day) || 0;
+        if (n >= limits.maxNewPerDay) f = overflowField;
+        else newPerDay.set(day, n + 1);
+      }
+      counts.set(f, (counts.get(f) || 0) + 1);
+      hours.set(hour, counts);
+      return f !== field;
     },
-    async read(dates) {
+    async read(list) {
       const out: Record<string, Record<string, number>> = {};
-      for (const d of dates) {
-        const day = days.get(d);
-        if (day) out[d] = Object.fromEntries(day);
+      for (const h of list) {
+        const counts = hours.get(h);
+        if (counts) out[h] = Object.fromEntries(counts);
       }
       return out;
     },
@@ -293,17 +453,22 @@ export function memoryStore(): StatsStore {
 
 // ───────── Report ─────────
 
-export const GROUP_BY = ["date", "source", "campaign", "content", "page"] as const;
+export const GROUP_BY = ["date", "source", "medium", "campaign", "adset", "ad", "placement", "page", "consent_at_load"] as const;
 export type GroupBy = (typeof GROUP_BY)[number];
+
+/** Filters: each a list of allowed values; empty or missing means all. Combined with AND. */
+export const FILTERS = ["source", "medium", "campaign", "adset", "ad", "placement", "page", "consent_at_load"] as const;
+export type FilterKey = (typeof FILTERS)[number];
+export type ReportFilter = Partial<Record<FilterKey, string[]>>;
 
 export interface Metrics {
   /** Full page loads of the site (not in-app navigation). */
   page_loads: number;
-  /** Page loads by the choice already saved when the page loaded. */
+  /** Page loads by returning visitors who had already accepted / rejected, and by visitors with no choice yet. */
   loads_consent_granted: number;
   loads_consent_denied: number;
   loads_no_choice_yet: number;
-  /** New banners (no saved choice) and what happened to them. */
+  /** New banners (no saved choice): the banner impressions the rates are based on. */
   banners_new: number;
   accepted_new: number;
   rejected_new: number;
@@ -312,7 +477,7 @@ export interface Metrics {
   acceptance_rate: number | null;
   rejection_rate: number | null;
   no_choice_rate_est: number | null;
-  /** Choices changed later from "Cookie settings". */
+  /** Choices changed later from "Cookie settings" (not in the rates). */
   settings_opened: number;
   accepted_in_settings: number;
   rejected_in_settings: number;
@@ -363,32 +528,33 @@ export const metrics = (c: Counts): Metrics => {
   };
 };
 
-export interface ReportFilter {
-  source?: string[];
-  page?: string[];
-  campaign?: string[];
-}
+export type Row = Partial<Record<GroupBy, string>> & Metrics;
 
-/** Adds up stored counters into rows grouped by `groupBy`, plus the total. */
+const valueOf = (d: Dims, date: string, k: GroupBy | FilterKey): string =>
+  k === "date" ? date : k === "consent_at_load" ? d.consentAtLoad : (d as unknown as Record<string, string>)[k];
+
+/** Adds up stored counters into rows grouped by `groupBy`, plus the total and the events that hit the cap. */
 export function buildReport(
-  days: Record<string, Record<string, number>>,
+  hours: Record<string, Record<string, number>>,
   groupBy: GroupBy[],
   filter: ReportFilter = {},
-): { total: Metrics; rows: (Partial<Record<GroupBy, string>> & Metrics)[] } {
+  tz = DEFAULT_TIMEZONE,
+): { total: Metrics; overflow_events: number; rows: Row[] } {
   const total = emptyCounts();
+  let overflow = 0;
   const groups = new Map<string, { key: Partial<Record<GroupBy, string>>; counts: Counts }>();
-  for (const [date, fields] of Object.entries(days)) {
+  const active = FILTERS.filter((k) => filter[k]?.length);
+  for (const [hour, fields] of Object.entries(hours)) {
+    const date = localDate(Date.parse(`${hour}:00:00Z`), tz);
     for (const [field, n] of Object.entries(fields)) {
       const d = parseField(field);
       if (!d || !(n > 0)) continue;
-      if (filter.source?.length && !filter.source.includes(d.source)) continue;
-      if (filter.page?.length && !filter.page.includes(d.page)) continue;
-      if (filter.campaign?.length && !filter.campaign.includes(d.campaign)) continue;
+      if (active.some((k) => !filter[k]!.includes(valueOf(d, date, k)))) continue;
       add(total, d, n);
+      if (d.campaign === OVERFLOW) overflow += n;
       if (!groupBy.length) continue;
-      const values = { date, ...d } as Record<string, string>;
-      const key = Object.fromEntries(groupBy.map((g) => [g, values[g]])) as Partial<Record<GroupBy, string>>;
-      const id = groupBy.map((g) => values[g]).join("|");
+      const key = Object.fromEntries(groupBy.map((g) => [g, valueOf(d, date, g)])) as Partial<Record<GroupBy, string>>;
+      const id = groupBy.map((g) => key[g]).join("|");
       const g = groups.get(id) || { key, counts: emptyCounts() };
       add(g.counts, d, n);
       groups.set(id, g);
@@ -403,5 +569,39 @@ export function buildReport(
       }
       return 0;
     });
-  return { total: metrics(total), rows };
+  return { total: metrics(total), overflow_events: overflow, rows };
+}
+
+export const METRIC_COLUMNS: (keyof Metrics)[] = [
+  "page_loads",
+  "loads_consent_granted",
+  "loads_consent_denied",
+  "loads_no_choice_yet",
+  "banners_new",
+  "accepted_new",
+  "rejected_new",
+  "no_choice_new_est",
+  "acceptance_rate",
+  "rejection_rate",
+  "no_choice_rate_est",
+  "settings_opened",
+  "accepted_in_settings",
+  "rejected_in_settings",
+  "ad_consent_share_of_loads_est",
+];
+
+/** One CSV cell: quoted when needed, and never read as a formula by a spreadsheet. */
+const cell = (v: unknown) => {
+  let s = v === null || v === undefined ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** The report as CSV: one line per row, then a TOTAL line. */
+export function reportCsv(report: { total: Metrics; rows: Row[] }, groupBy: GroupBy[]): string {
+  const header = [...groupBy, ...METRIC_COLUMNS];
+  const line = (r: object) => header.map((h) => cell((r as Record<string, unknown>)[h])).join(",");
+  const totalRow: Record<string, unknown> = { ...report.total };
+  if (groupBy.length) totalRow[groupBy[0]] = "TOTAL";
+  return [header.join(","), ...report.rows.map(line), line(totalRow)].join("\r\n") + "\r\n";
 }
