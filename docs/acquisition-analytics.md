@@ -2,7 +2,7 @@
 
 How the ad and consent numbers on the website can grow into a dashboard of the whole journey:
 ad click → sign-up → property → rooms → trial → OTA connected → paid → cancelled, with ad spend,
-customer acquisition cost (CAC) and revenue. This is the plan; only part 1 is built.
+customer acquisition cost (CAC) and revenue. Parts 1 and 2 are built; the rest is the plan.
 
 ## Two separate systems, never joined
 
@@ -10,9 +10,9 @@ customer acquisition cost (CAC) and revenue. This is the plan; only part 1 is bu
 |---|---|---|
 | What | Counts of page loads and banner answers per source, medium, campaign, ad set, ad, placement, page, hour | Which campaign, ad set and ad an **account** came from |
 | Who | Every visitor (no consent needed for the counts; see `consent-stats.md`) | Only visitors who accepted advertising cookies |
-| Identifiers | None. Counters only | The account / property id in the Zleeper API database |
-| Where | Upstash Redis (`consent-stats:*`), website server | Zleeper API database, next to the account |
-| Built | Yes: `consent-stats.ts`, `/api/consent-stats` | No |
+| Identifiers | None. Counters only | The user id in the Zleeper API database |
+| Where | Upstash Redis (`consent-stats:*`), website server | Zleeper API database, table `account_attribution` |
+| Built | Yes: `consent-stats.ts`, `/api/consent-stats` | Yes: `src/tracking/firstTouch.ts`, `signup-attribution.ts`, API `schema/34. account_attribution.sql` |
 
 Rules:
 
@@ -51,24 +51,37 @@ tags (`/sign-up?ref=…&utm_source=fb&utm_campaign=…`). The report then gains 
 
 ## Customer attribution (part 2), only with consent
 
-1. **Capture.** `readSource()` (`src/switch/track.ts`) already holds the cleaned ad parameters
-   from the landing page. The ad id, placement and platform are only there when the visitor
-   accepted advertising cookies.
-2. **Send with the sign-up**, only if `hasAdConsent()` is true at sign-up: add an `attribution`
-   object to the `POST /api/signup` body with `utm_source`, `utm_medium`, `utm_campaign`,
-   `utm_term`, `utm_content`, `ad_placement`, the landing page and the time of the click. Without
-   consent, send nothing.
-3. **Store on the account** in the Zleeper API, in its own table (e.g. `account_attribution`:
-   account id, the fields above, `consent_at`, `captured_at`), first touch only, never
-   overwritten. Keep it apart from billing tables, as with `property_ad_consent`.
-4. **Follow the account.** Property, rooms, trial, OTA and subscription rows already point to the
-   account, so each step can be reported by campaign, ad set and ad with plain joins inside the
-   API database.
-5. **Withdrawal.** If the customer later withdraws consent or asks for deletion, the attribution
-   row is deleted with the account data.
+1. **Capture** (`src/tracking/firstTouch.ts`). On every page of the website and the landing page,
+   the landing details are read once per page load: the six cleaned ad parameters, the referrer's
+   host name, the path, and whether the URL had `fbclid` / `gclid` (true/false, never the value).
+   They are saved in `localStorage` (`zl_first_touch`) only if advertising cookies are accepted,
+   either already or on this page through the banner. Without consent, nothing is saved. Rejecting
+   deletes it, and so does a saved `denied` on a later page load. First touch only: an entry from
+   the last 30 days is never overwritten. Hotels' guest pages (`/reservation/…`) never save.
+2. **Send with the sign-up.** `SignUpPage` adds `attribution` to `POST /api/signup` only while
+   `hasAdConsent()` is true and the entry is under 30 days old. Otherwise nothing is added.
+3. **Check and classify on the server** (`signup-attribution.ts`). The route checks consent again
+   from the request's own `zleeper_consent=granted` cookie. It classifies the touch with
+   `classify()` from `consent-stats.ts`, so source, medium, campaign, ad set, ad, placement and
+   page are the **same labels as the anonymous statistics** (a Meta campaign name instead of an id
+   is `other`, empty values are left out). It forwards only
+   `{source, medium, campaign, adset, ad, placement, landing_page, captured_at}` to the backend's
+   `/user/sign-up`. The referrer host and click-id flags are not forwarded.
+4. **Store** in the Zleeper API, in `account_attribution` (one row per user, with the group id,
+   `captured_at` = landing time, `consent_confirmed_at` = sign-up time). It is kept apart from
+   billing, written after the account commits, and `ON CONFLICT DO NOTHING`. A bad or missing
+   attribution never stops a sign-up: bad fields are dropped, and an unknown source drops the whole
+   row.
+5. **Follow the account.** Property, rooms, trial, OTA and subscription rows already point to the
+   user or group, so each step can be reported by campaign, ad set and ad with plain joins inside
+   the API database. The CRS marketing dashboard (`/super-tools/marketing/*`) reads it.
+6. **Deletion.** `DeleteUserService` deletes the row with the user (and `ON DELETE CASCADE` covers a
+   hard delete). Rejecting cookies before sign-up deletes the browser copy. After sign-up, the
+   stored row stays until the account is deleted; the privacy policy says so.
 
-This is personal data (it is tied to an account), so it needs its own line in the privacy policy
-before it is switched on.
+Limits: a visitor who accepts only on a *later* full page load (for example, lands on an ad, leaves,
+and comes back directly) is attributed to that later visit, because nothing is kept before consent.
+Visitors who never accept count as Unknown in the dashboard.
 
 ## Ad spend, CAC and revenue
 

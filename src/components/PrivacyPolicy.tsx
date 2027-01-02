@@ -10,7 +10,7 @@ interface PrivacyPolicyProps {
 // does (see the CRS and API repos): change it whenever a new kind of data, a new
 // category of provider or a new tracking tool is added, and update both dates.
 const EFFECTIVE_DATE = 'December 31, 2026';
-const LAST_UPDATED = 'January 2, 2027';
+const LAST_UPDATED = 'January 3, 2027';
 const PRIVACY_EMAIL = 'privacy@zleeperglobal.com';
 const SUPPORT_EMAIL = 'support@zleeperglobal.com';
 // The business that runs Zleeper, bills Customers and owns the Stripe account.
@@ -502,7 +502,10 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackToHome }) =>
                       Only if you accept them. The Google tag (Google Tag Manager and Google Ads) and the Meta Pixel tell
                       us which ads led people to sign up or subscribe, so we can measure and improve our campaigns.
                       Google and Meta may combine this with other information they hold, under their own privacy
-                      policies.
+                      policies. Our website also remembers in your browser, for up to 30 days, which ad, campaign or site
+                      first brought you to us. If you then create an account, we save that with your account so we can see
+                      which campaigns bring us customers. It is deleted from your browser if you reject advertising
+                      cookies, and from our records when your account is deleted.
                     </td>
                     <td className="p-3">
                       Website; on the Platform, the Google tag, and the Meta Pixel on the page shown after subscribing
