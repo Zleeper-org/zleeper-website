@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { isGuestPage, onOpenCookieSettings, readConsent, saveConsent } from './consent';
+import { measureBannerShown, measureChoice } from './measure';
 
 // The cookie banner: asks once (no choice saved yet), and again from "Cookie settings".
 // Accept and Reject are equally easy, as EU rules require. Bottom left: the chat button
@@ -81,12 +82,25 @@ export const cookieCopy = (lang: string): Copy => COPY[lang] || COPY[lang.split(
 export const CookieBanner: React.FC<{ lang?: string }> = ({ lang }) => {
   const { currentLang } = useLanguage();
   const [open, setOpen] = useState(() => !isGuestPage() && readConsent() === null);
-  useEffect(() => onOpenCookieSettings(() => setOpen(true)), []);
+  // "new": opened on its own for a visitor with no saved choice; "settings": from Cookie settings.
+  const [origin, setOrigin] = useState<'new' | 'settings'>('new');
+  useEffect(
+    () =>
+      onOpenCookieSettings(() => {
+        setOrigin('settings');
+        setOpen(true);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (open) measureBannerShown(origin);
+  }, [open, origin]);
   if (!open) return null;
 
   const c = cookieCopy(lang || currentLang);
   const choose = (consent: 'granted' | 'denied') => {
     saveConsent(consent);
+    measureChoice(consent, origin);
     setOpen(false);
   };
 
