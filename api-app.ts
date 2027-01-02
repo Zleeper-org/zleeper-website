@@ -49,8 +49,11 @@ async function sendEmail(to: string, subject: string, body: string, replyTo?: st
   }
 }
 
+// Internal alerts (new accounts, trials, checkouts) go to one person for now; set
+// INTERNAL_ALERT_EMAIL to change the recipient without a code change.
+const INTERNAL_ALERT_EMAIL = process.env.INTERNAL_ALERT_EMAIL || "yacob@zleeperglobal.com";
 const notifySales = (subject: string, body: string, replyTo?: string) =>
-  sendEmail("sales@zleeperglobal.com", subject, body, replyTo);
+  sendEmail(INTERNAL_ALERT_EMAIL, subject, body, replyTo);
 
 const CRS_URL = "https://crs.zleeperglobal.com";
 
