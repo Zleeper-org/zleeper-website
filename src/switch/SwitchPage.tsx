@@ -17,6 +17,7 @@ import { Badge, Icon, Section } from './ui';
 import { CookieBanner, cookieCopy } from '../consent/CookieBanner';
 import { openCookieSettings } from '../consent/consent';
 import { startMetaPixelWithConsent } from '../utils/metaPixel';
+import { measurePageLoad } from '../consent/measure';
 
 const CRS_LOGIN = 'https://crs.zleeperglobal.com/login';
 
@@ -672,6 +673,9 @@ export const SwitchPage: React.FC = () => {
       ),
     [],
   );
+
+  // Anonymous cookie banner statistics (src/consent/measure.ts): once per page load.
+  useEffect(measurePageLoad, []);
 
   // Hash links from ads or other pages (e.g. #harga) land on the right section.
   useEffect(() => {

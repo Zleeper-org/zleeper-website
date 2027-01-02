@@ -29,6 +29,7 @@ import { BlogHub } from './components/BlogHub';
 import { BlogPreviewSection } from './components/BlogPreviewSection';
 import { startMetaPixelWithConsent } from './utils/metaPixel';
 import { CookieBanner } from './consent/CookieBanner';
+import { measurePageLoad } from './consent/measure';
 
 export function App() {
   const isSignUpUrl = () => {
@@ -102,6 +103,8 @@ export function App() {
   useEffect(() => {
     // Meta Pixel: only once the visitor accepts advertising cookies (src/consent).
     const stopPixel = startMetaPixelWithConsent();
+    // Anonymous cookie banner statistics (src/consent/measure.ts): once per page load.
+    measurePageLoad();
 
     // Handle direct landing on /connectivities or #connectivities
     const initialPath = window.location.pathname.toLowerCase();
