@@ -3,6 +3,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { trackRegistrationEvent } from '../utils/metaPixel';
 import { GOOGLE_ADS_SIGN_UP, sendGoogleAdsConversion } from '../utils/googleAds';
 import { FUNNEL_EVENTS, readSource, track } from '../switch/track';
+import { readFirstTouch } from '../tracking/firstTouch';
 import { Koala } from '../home/ui';
 import { useSiteCopy } from '../i18n';
 import { fill } from '../home/copy';
@@ -209,6 +210,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
     }
     setBusy(true);
     try {
+      // Where they first came from: only while advertising cookies are accepted, else nothing.
+      const attribution = readFirstTouch();
       const r = await post('/api/signup', {
         token,
         password,
@@ -217,6 +220,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, initialChannel }
         last_name: cleanName(lastName),
         phone_country: country,
         phone: `+${dial}${normalizePhone(dial, phone)}`,
+        ...(attribution ? { attribution } : {}),
       });
       if (r.ok && r.data?.success) {
         setPassword('');

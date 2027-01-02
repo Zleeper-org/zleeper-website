@@ -30,6 +30,7 @@ import { BlogPreviewSection } from './components/BlogPreviewSection';
 import { startMetaPixelWithConsent } from './utils/metaPixel';
 import { CookieBanner } from './consent/CookieBanner';
 import { measurePageLoad } from './consent/measure';
+import { captureFirstTouch } from './tracking/firstTouch';
 
 export function App() {
   const isSignUpUrl = () => {
@@ -105,6 +106,8 @@ export function App() {
     const stopPixel = startMetaPixelWithConsent();
     // Anonymous cookie banner statistics (src/consent/measure.ts): once per page load.
     measurePageLoad();
+    // Where the visitor first came from, kept only with advertising consent (src/tracking/firstTouch.ts).
+    captureFirstTouch();
 
     // Handle direct landing on /connectivities or #connectivities
     const initialPath = window.location.pathname.toLowerCase();

@@ -3,6 +3,7 @@ import express from "express";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 import { welcomeEmail } from "./signup-emails.js";
+import { signUpAttribution } from "./signup-attribution.js";
 import { COUNTRY_BY_ISO, normalizePhone } from "./src/data/countries.js";
 import Stripe from "stripe";
 import {
@@ -731,6 +732,8 @@ export function createApiApp() {
       last_name: lastName,
       phone,
       language_preference: lang === "id" ? "indo" : "en",
+      // Only when the visitor accepted advertising cookies (checked again here from the cookie).
+      attribution: signUpAttribution(req.body?.attribution, req.headers.cookie),
     });
     if (r.status === 409) {
       res.status(409).json({ error: "exists" });
