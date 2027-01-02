@@ -5,6 +5,20 @@ import nodemailer from "nodemailer";
 import { welcomeEmail } from "./signup-emails.js";
 import { COUNTRY_BY_ISO, normalizePhone } from "./src/data/countries.js";
 import Stripe from "stripe";
+import {
+  GROUP_BY,
+  type GroupBy,
+  type StatsStore,
+  buildReport,
+  datesBetween,
+  fieldFor,
+  isDate,
+  memoryStore,
+  parseAllowlist,
+  parseEvent,
+  redisStore,
+  statDate,
+} from "./consent-stats.js";
 
 // Lazy Stripe initialization to prevent crash if key is missing
 let stripeClient: Stripe | null = null;
@@ -163,6 +177,51 @@ const isOwnOrigin = (origin: string, host?: string) => {
   }
 };
 
+// ───────── Cookie banner statistics (consent-stats.ts, docs/consent-stats.md) ─────────
+
+let statsStore: StatsStore | null | undefined;
+/** Redis when configured; in memory only outside production (on Vercel, memory is lost between calls). */
+const getStatsStore = (): StatsStore | null => {
+  if (statsStore !== undefined) return statsStore;
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
+  if (url && token) statsStore = redisStore(url, token);
+  else if (!isProduction) statsStore = memoryStore();
+  else {
+    console.error("[Consent stats] CONSENT_STATS is on but no Redis is configured (KV_REST_API_URL / KV_REST_API_TOKEN); nothing is counted.");
+    statsStore = null;
+  }
+  return statsStore;
+};
+
+/** Counting runs only when CONSENT_STATS=on (see docs/consent-stats.md before turning it on). */
+const consentStatsOn = () => process.env.CONSENT_STATS === "on";
+
+const statsAllowlists = () => ({
+  campaigns: parseAllowlist(process.env.CONSENT_STATS_CAMPAIGNS),
+  contents: parseAllowlist(process.env.CONSENT_STATS_CONTENTS),
+});
+
+// At most this many events per minute per server instance: a flood can inflate the counts a
+// little but can't run up the Redis bill. No per-visitor limit, as that would need their IP.
+const STATS_PER_MINUTE = 1200;
+let statsWindow = { start: 0, n: 0 };
+const statsBudgetLeft = () => {
+  const now = Date.now();
+  if (now - statsWindow.start >= 60_000) statsWindow = { start: now, n: 0 };
+  return ++statsWindow.n <= STATS_PER_MINUTE;
+};
+
+// Wrong admin tokens, counted for everyone together (not per IP).
+let adminFailures: number[] = [];
+
+/** Constant-time comparison of two secrets of any length. */
+const sameSecret = (a: string, b: string) =>
+  crypto.timingSafeEqual(crypto.createHash("sha256").update(a).digest(), crypto.createHash("sha256").update(b).digest());
+
+const listParam = (v: unknown) =>
+  typeof v === "string" && v ? v.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 50) : [];
+
 /** The Express app with every /api route. Call addErrorHandler after adding any other routes. */
 export function createApiApp() {
   const app = express();
@@ -210,6 +269,97 @@ export function createApiApp() {
   // Health check endpoint
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
+  });
+
+  // Cookie banner statistics: one anonymous count per event. Logs nothing about the request.
+  app.post("/api/consent-stats/event", async (req, res) => {
+    const store = consentStatsOn() ? getStatsStore() : null;
+    if (!store || !statsBudgetLeft()) {
+      res.status(204).end();
+      return;
+    }
+    // Crawlers and test browsers would inflate the counts. The user agent is only checked here, never kept.
+    if (/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|facebookexternalhit|preview/i.test(String(req.headers["user-agent"] || ""))) {
+      res.status(204).end();
+      return;
+    }
+    const dims = parseEvent(req.body, statsAllowlists());
+    if (!dims) {
+      res.status(400).json({ error: "invalid" });
+      return;
+    }
+    try {
+      await store.incr(statDate(), fieldFor(dims));
+    } catch (err: any) {
+      console.error("[Consent stats] count failed:", err?.message || "unknown");
+    }
+    res.status(204).end();
+  });
+
+  // Cookie banner report, for the team: Authorization: Bearer <CONSENT_STATS_ADMIN_TOKEN>.
+  // ?from=YYYY-MM-DD&to=YYYY-MM-DD (WITA days, default the last 30), &groupBy=source,campaign,
+  // content,page,date (default source), &source= &page= &campaign= to filter (comma-separated).
+  app.get("/api/consent-stats", async (req, res) => {
+    const secret = process.env.CONSENT_STATS_ADMIN_TOKEN || "";
+    if (secret.length < 32) {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+    const now = Date.now();
+    adminFailures = adminFailures.filter((t) => now - t < LIMIT_WINDOW);
+    if (adminFailures.length >= 30) {
+      res.status(429).json({ error: "too_many" });
+      return;
+    }
+    const auth = String(req.headers.authorization || "");
+    const given = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    if (!given || !sameSecret(given, secret)) {
+      adminFailures.push(now);
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+
+    const to = req.query.to === undefined ? statDate() : req.query.to;
+    const from = req.query.from === undefined ? statDate(new Date(now - 29 * 864e5)) : req.query.from;
+    if (!isDate(from) || !isDate(to) || from > to) {
+      res.status(400).json({ error: "invalid_dates", hint: "from and to as YYYY-MM-DD, from <= to" });
+      return;
+    }
+    const dates = datesBetween(from, to);
+    if (dates.length > 400) {
+      res.status(400).json({ error: "range_too_long", hint: "at most 400 days" });
+      return;
+    }
+    const groupBy = (req.query.groupBy === undefined ? ["source"] : listParam(req.query.groupBy)) as GroupBy[];
+    if (groupBy.some((g) => !GROUP_BY.includes(g))) {
+      res.status(400).json({ error: "invalid_group", hint: `groupBy is any of ${GROUP_BY.join(", ")}` });
+      return;
+    }
+    const store = getStatsStore();
+    if (!store) {
+      res.status(503).json({ error: "no_storage" });
+      return;
+    }
+    try {
+      const days = await store.read(dates);
+      const report = buildReport(days, groupBy, {
+        source: listParam(req.query.source),
+        page: listParam(req.query.page),
+        campaign: listParam(req.query.campaign),
+      });
+      res.json({
+        from,
+        to,
+        timezone: "Asia/Makassar",
+        collecting: consentStatsOn(),
+        storage: store.kind,
+        groupBy,
+        ...report,
+      });
+    } catch (err: any) {
+      console.error("[Consent stats] report failed:", err?.message || "unknown");
+      res.status(502).json({ error: "storage_failed" });
+    }
   });
 
   // Meta Conversions API (CAPI) Endpoint
